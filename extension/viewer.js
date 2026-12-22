@@ -93,6 +93,11 @@ function onHostMessage(message) {
     case "shortcut":
       runShortcut(message.name);
       break;
+    case "busy":
+      // IE'nin uyarı penceresi motoru kilitliyor. Kullanıcı zaten başka adres istedi; temiz başlat.
+      disconnect();
+      openInIe(message.url);
+      break;
     case "closed":
       chrome.tabs.remove(tabId);
       break;

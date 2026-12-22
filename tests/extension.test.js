@@ -185,7 +185,8 @@ const at = (url) => `${VIEWER}#${encodeURIComponent(url)}`;
 
     await step("betik hatasında sıradaki IE sürümünü önerir", async () => {
       await page.selectOption("#mode", "11");
-      await type(page, "192.168.1.108/hatali");
+      await type(page, "192.168.1.108/hatali"); // Site şu an 64 bit: önce 32 bit önerilmeli.
+      await page.getByRole("button", { name: "32 bit ile aç" }).click();
       await page.getByText("3 betik hatası").waitFor();
       await page.getByRole("button", { name: "IE 9 ile dene" }).click();
       await page.getByRole("button", { name: "IE 8 ile dene" }).waitFor();
@@ -246,6 +247,17 @@ const at = (url) => `${VIEWER}#${encodeURIComponent(url)}`;
       await arrives(opened, at("http://10.0.0.5:8080/giris"));
       await opened.close();
       await options.close();
+    });
+
+    await step("motor meşgulse adres yeni işlemde açılır", async () => {
+      const p = await context.newPage();
+      const before = count((m) => m.type === "open");
+      await p.goto(at("http://192.168.1.108/x"));
+      await p.waitForFunction(() => !document.getElementById("refresh").disabled);
+      await type(p, "192.168.1.108/mesgul");
+      for (let i = 0; i < 60 && count((m) => m.type === "open") < before + 2; i++) await p.waitForTimeout(50);
+      assert.equal(messages().filter((m) => m.type === "open").at(-1).url, "http://192.168.1.108/mesgul");
+      await p.close();
     });
 
     await step("kısayollar: yeni sekme, sekme kapatma", async () => {

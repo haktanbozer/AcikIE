@@ -27,6 +27,9 @@ while True:
         send({"type": "ready", "version": "test", "engine": "11"})
     if message["type"] in ("open", "navigate"):
         url = message["url"]
+        if "mesgul" in url and message["type"] == "navigate":
+            send({"type": "busy", "url": url})
+            continue
         if "cokme" in url:
             sys.exit(1)
         if "dis-link" in url:

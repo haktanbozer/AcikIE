@@ -74,24 +74,14 @@ const hostOf = () => probe("list").find((w) => w.process.startsWith("AcikIE.Host
     await waitReport("form", await go("/form"));
   });
 
-  await step("IE uyarı penceresi açıkken yeni adres anlaşılır bildirim verir veya açılır", async () => {
+  await step("IE uyarı penceresi açıkken yazılan yeni adres açılır", async () => {
     await go("/uyarikutusu");
     await sleep(1500);
-    const from = await go("/form");
-    const told = page.getByText("IE bir uyarı penceresi gösteriyor").waitFor({ timeout: 8000 }).then(() => "bildirdi", () => "");
-    const opened = waitReport("form", from, 8000).then(() => "açıldı", () => "");
-    const result = (await told) || (await opened);
-    assert.ok(result);
-    // Uyarıyı kapat, aynı adres artık açılmalı.
-    if (result === "bildirdi") {
-      const box = probe("list").find((w) => w.process.startsWith("AcikIE.Host") && w.visible && w.cls === "#32770");
-      assert.ok(box, "Uyarı penceresi bulunamadı");
-      probe("responsive", "-Window", box.hwnd, "-X", box.x + 40, "-Y", box.y + 12);
-      probe("type", "-Text", "{ENTER}");
-      await sleep(600);
-      await waitReport("form", await go("/form"));
-    }
-    return result;
+    assert.ok(probe("list").some((w) => w.process.startsWith("AcikIE.Host") && w.visible && w.cls === "#32770"), "Uyarı çıkmadı");
+    await waitReport("form", await go("/form"), 10000);
+    await sleep(3500);
+    assert.ok(!probe("list").some((w) => w.visible && w.cls === "#32770"), "Eski uyarı ekranda kaldı");
+    checkAligned(await getStage(page));
   });
 
   await step("Kurulu olmayan eklenti ve istenen dosya algılanır", async () => {

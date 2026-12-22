@@ -172,7 +172,7 @@ namespace AcikIE
             {
                 const int Busy = unchecked((int)0x800700AA); // IE'nin bir uyarı penceresi açık.
                 if (ex.ErrorCode != Busy) throw;
-                channel.Send("error", "message", "IE bir uyarı penceresi gösteriyor. Önce onu kapatıp yeniden deneyin.");
+                channel.Send("busy", "url", url); // Eklenti yeni bir işlemle açar.
             }
         }
 
