@@ -14,6 +14,7 @@ namespace AcikIE.TestControl
     {
         [DispId(1)] string Login(string device);
         [DispId(2)] int Bits { get; }
+        [DispId(3)] void Hang(int ms);
     }
 
     /// <summary>Kamera eklentisi yerine geçen, 32 bit görsel test denetimi (kırmızı alan).</summary>
@@ -24,6 +25,10 @@ namespace AcikIE.TestControl
         public Camera() { BackColor = Color.FromArgb(200, 0, 0); }
         public string Login(string device) { return "baglandi:" + device; }
         public int Bits { get { return IntPtr.Size * 8; } }
+
+        /// <summary>Cihaza bağlanırken arayüzü kilitleyen eklentileri taklit eder.</summary>
+        [DllImport("kernel32")] private static extern void Sleep(int ms); // Thread.Sleep COM mesajlarını işletir.
+        public void Hang(int ms) { Sleep(ms); }
 
         // Gerçek kamera eklentileri gibi "betikten kullanmak güvenli" bildirir.
         public int GetInterfaceSafetyOptions(ref Guid riid, out int supported, out int enabled) { supported = enabled = 3; return 0; }

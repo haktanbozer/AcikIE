@@ -1,5 +1,5 @@
 ﻿# Windows testlerinin pencere aracı. Sonucu JSON olarak yazar.
-param([Parameter(Mandatory)][ValidateSet('list','move','track','minimize','restore','shot')][string]$Action,
+param([Parameter(Mandatory)][ValidateSet('list','move','track','minimize','restore','shot','responsive')][string]$Action,
       [long]$Window, [int]$X, [int]$Y, [string]$Path)
 $ErrorActionPreference = 'Stop'
 Add-Type -ReferencedAssemblies System.Drawing @'
@@ -30,6 +30,12 @@ public static class Probe {
         if (i.cls.StartsWith("Chrome_WidgetWin_")) EnumChildWindows(h,(k,m)=>{ var j=Info(k); if (j.cls=="Chrome_RenderWidgetHostHWND") { j.owner=(long)h; o.Add(j);} return true; },IntPtr.Zero); }
       return true; }, IntPtr.Zero); return o.ToArray(); }
   public static void Move(long h, int x, int y) { SetWindowPos((IntPtr)h, IntPtr.Zero, x, y, 0, 0, 0x15); }
+  [DllImport("user32")] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr r);
+  [DllImport("user32")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32")] static extern void mouse_event(uint f, int x, int y, int d, IntPtr e);
+  // Pencerenin mesaja yanıt süresi (ms), ardından gerçek fare tıklaması.
+  public static double Responsive(long h, int x, int y) { var w=Stopwatch.StartNew(); IntPtr r; var ok=SendMessageTimeoutW((IntPtr)h,0,IntPtr.Zero,IntPtr.Zero,0,4000,out r)!=IntPtr.Zero; var ms=w.Elapsed.TotalMilliseconds;
+    SetCursorPos(x,y); Thread.Sleep(50); mouse_event(2,0,0,0,IntPtr.Zero); mouse_event(4,0,0,0,IntPtr.Zero); return ok ? Math.Round(ms,1) : -1; }
   // Chrome penceresini gezdirir, IE alanının yetişme süresini (ms) ölçer.
   public static double[] Track(long chrome) { var host = Array.Find(List(), i => i.process=="AcikIE.Host" && i.visible && i.owner==chrome); if (host==null) return new double[0];
     R c0,h0; GetWindowRect((IntPtr)chrome,out c0); GetWindowRect((IntPtr)host.hwnd,out h0); var o = new List<double>();
@@ -43,6 +49,7 @@ public static class Probe {
 switch ($Action) {
     'list'     { ConvertTo-Json -Compress -InputObject @([Probe]::List()) }
     'track'    { ConvertTo-Json -Compress -InputObject @([Probe]::Track($Window)) }
+    'responsive' { ConvertTo-Json -Compress ([Probe]::Responsive($Window, $X, $Y)) }
     'move'     { [Probe]::Move($Window, $X, $Y); 'null' }
     'minimize' { [void][Probe]::ShowWindow([IntPtr]$Window, 6); 'null' }
     'restore'  { [void][Probe]::ShowWindow([IntPtr]$Window, 9); 'null' }

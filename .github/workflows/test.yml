@@ -22,8 +22,14 @@ jobs:
       - run: npm run test:extension
 
   windows:
-    name: Kurulum ve IE (Windows)
+    name: ${{ matrix.name }}
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Kurulum ve IE (Windows), test: windows }
+          - { name: Kararlılık (Windows), test: stability }
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -34,7 +40,7 @@ jobs:
         run: ./build.sh
       - uses: actions/upload-artifact@v5
         with:
-          name: AcikIE
+          name: AcikIE-${{ matrix.test }}
           path: dist/AcikIE
           if-no-files-found: error
       - name: Kur
@@ -57,7 +63,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - name: Uçtan uca test
-        run: npm run test:windows
+        run: node tests/${{ matrix.test }}.test.js
         env:
           SHOTS_IN_LOG: 1
       - name: Yardımcı program günlüğü
@@ -70,7 +76,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: test-output
+          name: test-output-${{ matrix.test }}
           path: test-output
       - name: Kaldır
         if: always()

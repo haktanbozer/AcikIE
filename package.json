@@ -4,7 +4,8 @@
   "license": "MIT",
   "scripts": {
     "test:extension": "node tests/extension.test.js",
-    "test:windows": "node tests/windows.test.js"
+    "test:windows": "node tests/windows.test.js",
+    "test:stability": "node tests/stability.test.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"
