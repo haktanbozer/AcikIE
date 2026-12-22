@@ -15,6 +15,8 @@ namespace AcikIE.TestControl
         [DispId(1)] string Login(string device);
         [DispId(2)] int Bits { get; }
         [DispId(3)] void Hang(int ms);
+        [DispId(4)] void Play();
+        [DispId(5)] int Frames { get; }
     }
 
     /// <summary>Kamera eklentisi yerine geçen, 32 bit görsel test denetimi (kırmızı alan).</summary>
@@ -29,6 +31,38 @@ namespace AcikIE.TestControl
         /// <summary>Cihaza bağlanırken arayüzü kilitleyen eklentileri taklit eder.</summary>
         [DllImport("kernel32")] private static extern void Sleep(int ms); // Thread.Sleep COM mesajlarını işletir.
         public void Hang(int ms) { Sleep(ms); }
+
+        private Timer timer;
+        private int frames;
+        public int Frames { get { return frames; } }
+
+        /// <summary>Canlı görüntü gibi saniyede yaklaşık 25 kare çizer.</summary>
+        public void Play()
+        {
+            if (timer != null) return;
+            timer = new Timer { Interval = 40 };
+            timer.Tick += (s, e) =>
+            {
+                frames++;
+                using (var g = CreateGraphics())
+                using (var image = new Bitmap(Math.Max(1, Width), Math.Max(1, Height)))
+                {
+                    using (var c = Graphics.FromImage(image))
+                    {
+                        c.Clear(BackColor);
+                        c.FillRectangle(Brushes.White, frames * 3 % image.Width, 20, 30, 30);
+                    }
+                    g.DrawImageUnscaled(image, 0, 0);
+                }
+            };
+            timer.Start();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && timer != null) timer.Dispose();
+            base.Dispose(disposing);
+        }
 
         // Gerçek kamera eklentileri gibi "betikten kullanmak güvenli" bildirir.
         public int GetInterfaceSafetyOptions(ref Guid riid, out int supported, out int enabled) { supported = enabled = 3; return 0; }

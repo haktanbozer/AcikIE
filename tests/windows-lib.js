@@ -43,6 +43,8 @@ const PAGES = {
     <input type="password" name="p" style="position:absolute;left:20px;top:60px;width:200px"><input type="submit" style="position:absolute;top:100px"></form>${report("form", "return 'hazir';")}`,
   "/popkisa": `<title>P</title>${report("popkisa", "window.open('/kapan', '_blank', 'width=300,height=200'); return 1;")}`,
   "/kapan": `<title>K</title><script>window.onload = function () { setTimeout(function () { window.close(); }, 100); };</script>`,
+  "/video": `<title>Canlı</title><object id="cam" classid="clsid:${CLSID}" width="600" height="360"></object>
+    ${report("video", "var c = document.getElementById('cam'); c.Play(); setInterval(function () { yaz('kare', c.Frames); }, 10000); return 'basladi';")}`,
   "/gec": `<!DOCTYPE html><title>Geç</title>${report("gec", "return document.documentMode;")}`,
   "/betikhatasi": `<title>Betik hatası</title><script>olmayanFonksiyon();</script>${report("betik", "return 'devam';")}`,
 };
@@ -113,7 +115,8 @@ function checkAligned(stage) {
 async function launch(options = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "acikie-"));
   return chromium.launchPersistentContext(profile, {
-    channel: options.channel || "chromium", headless: false, viewport: null,
+    ...(process.env.BROWSER_PATH && !options.channel
+      ? { executablePath: process.env.BROWSER_PATH } : { channel: options.channel || "chromium" }), headless: false, viewport: null,
     args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`, "--window-size=900,620", "--window-position=20,20", ...(options.args || [])],
   });
 

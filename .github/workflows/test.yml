@@ -23,7 +23,7 @@ jobs:
 
   windows:
     name: ${{ matrix.name }}
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os || 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +31,11 @@ jobs:
           - { name: Kurulum ve IE (Windows), test: windows }
           - { name: Kararlılık (Windows), test: stability }
           - { name: Derin denetim (Windows), test: deep }
+          - { name: Brave - kurulum ve IE, test: windows, browser: brave }
+          - { name: Brave - kararlılık, test: stability, browser: brave }
+          - { name: Brave - derin denetim, test: deep, browser: brave }
+          - { name: Windows 11 (ARM), test: windows, os: windows-11-arm }
+          - { name: Windows Server 2022, test: windows, os: windows-2022 }
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -41,7 +46,7 @@ jobs:
         run: ./build.sh
       - uses: actions/upload-artifact@v5
         with:
-          name: AcikIE-${{ matrix.test }}
+          name: AcikIE-${{ strategy.job-index }}
           path: dist/AcikIE
           if-no-files-found: error
       - name: Kur
@@ -63,6 +68,15 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
+      - name: Brave'i kur
+        if: matrix.browser == 'brave'
+        shell: powershell
+        run: |
+          choco install brave -y --no-progress
+          $exe = "$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe"
+          if (-not (Test-Path $exe)) { throw 'Brave bulunamadı' }
+          Write-Host "::notice title=Brave::$((Get-Item $exe).VersionInfo.ProductVersion)"
+          "BROWSER_PATH=$exe" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Uçtan uca test
         run: node tests/${{ matrix.test }}.test.js
         env:
@@ -77,7 +91,75 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: test-output-${{ matrix.test }}
+          name: test-output-${{ strategy.job-index }}
+          path: test-output
+      - name: Kaldır
+        if: always()
+        shell: powershell
+        run: |
+          & .\dist\AcikIE\scripts\uninstall.ps1
+          .\tests\check-install.ps1 -Expect removed
+
+  soak:
+    name: Brave - 1 saat izleme
+    # Uzun sürdüğü için yalnızca gönderim iletisinde [uzun] geçince veya elle çalışır.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[uzun]')
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Derle
+        shell: bash
+        run: ./build.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: AcikIE-soak
+          path: dist/AcikIE
+          if-no-files-found: error
+      - name: Kur
+        shell: powershell
+        run: |
+          & .\dist\AcikIE\scripts\install.ps1 -Source (Resolve-Path .\dist\AcikIE).Path
+          .\tests\check-install.ps1 -Expect installed
+      - name: Üzerine yeniden kur
+        shell: powershell
+        run: |
+          & .\dist\AcikIE\scripts\install.ps1 -Source (Resolve-Path .\dist\AcikIE).Path
+          .\tests\check-install.ps1 -Expect installed
+      - name: Test ActiveX denetimini kaydet
+        shell: powershell
+        run: |
+          dotnet build tests/activex/TestControl.csproj -c Release --nologo
+          if ($LASTEXITCODE) { exit 1 }
+          & "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\RegAsm.exe" /nologo /codebase tests\activex\bin\Release\net48\AcikIE.TestControl.dll
+          if ($LASTEXITCODE) { exit 1 }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Brave'i kur
+        shell: powershell
+        run: |
+          choco install brave -y --no-progress
+          $exe = "$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe"
+          if (-not (Test-Path $exe)) { throw 'Brave bulunamadı' }
+          Write-Host "::notice title=Brave::$((Get-Item $exe).VersionInfo.ProductVersion)"
+          "BROWSER_PATH=$exe" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Uçtan uca test
+        run: node tests/soak.test.js
+        env:
+          SHOTS_IN_LOG: 1
+      - name: Yardımcı program günlüğü
+        if: always()
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force test-output | Out-Null
+          $log = "$env:LOCALAPPDATA\AcikIE\host.log"
+          if (Test-Path $log) { Copy-Item $log test-output; Get-Content -Encoding UTF8 $log }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: test-output-soak
           path: test-output
       - name: Kaldır
         if: always()
