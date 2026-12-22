@@ -84,9 +84,9 @@ namespace AcikIE
             }, IntPtr.Zero);
             if (best != int.MaxValue) return origin;
 
-            // Yedek yol: sayfa, istemci alanının altına yaslı ve yatayda ortalıdır.
-            return new Point(corner.X + Math.Max(0, (client.Width - expected.Width) / 2),
-                             corner.Y + Math.Max(0, client.Height - expected.Height));
+            // Yedek yol: sayfa yatayda ortalı ve alta yaslıdır (Edge altta da yanlardaki kadar boşluk bırakır).
+            var margin = Math.Max(0, (client.Width - expected.Width) / 2);
+            return new Point(corner.X + margin, corner.Y + Math.Max(0, client.Height - expected.Height - margin));
         }
 
         private void OnWinEvent(IntPtr h, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)

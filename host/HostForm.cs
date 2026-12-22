@@ -93,7 +93,7 @@ namespace AcikIE
             if (hosts != null) foreach (var host in hosts) policy.Allow(host as string);
 
             var mode = Int(m, "ieMode", 11);
-            IeMode.Apply(mode, Path.GetFileName(Application.ExecutablePath));
+            var modeLock = new IeMode(mode, Path.GetFileName(Application.ExecutablePath));
 
             browser = new IeBrowser(policy);
             browser.SetZoom(zoom);
@@ -109,7 +109,18 @@ namespace AcikIE
 
             Log.Info("open", "IE" + mode + " motor=" + browser.Version);
             channel.Send("ready", "version", Application.ProductVersion, "engine", browser.Version.ToString());
-            NavigateTo(Str(m, "url"));
+
+            // Önce boş belge: IE sürümü burada okunur. Yavaş bir cihazı beklerken kilit tutulmaz.
+            var url = Str(m, "url");
+            WebBrowserDocumentCompletedEventHandler first = null;
+            first = (s, e) =>
+            {
+                browser.DocumentCompleted -= first;
+                modeLock.Dispose();
+                HandleMessage(new Dictionary<string, object> { { "type", "navigate" }, { "url", url } });
+            };
+            browser.DocumentCompleted += first;
+            browser.Navigate("about:blank");
         }
 
         private void NavigateTo(string url)

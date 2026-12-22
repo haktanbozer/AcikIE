@@ -130,7 +130,7 @@ namespace AcikIE
         /// MSHTML betik hatası penceresini açmadan önce buraya sorar. Eski cihaz sayfalarında hata
         /// yaygındır ve pencere, kapatılana kadar sayfayı kilitler.
         /// </summary>
-        private sealed class DocHost : WebBrowserSite, IOleCommandTarget
+        private sealed class DocHost : WebBrowserSite, IOleCommandTarget, IServiceProvider
         {
             private const uint OLECMDID_SHOWSCRIPTERROR = 40;
             private const int S_OK = 0;
@@ -138,7 +138,18 @@ namespace AcikIE
             private const int OLECMDERR_E_UNKNOWNGROUP = unchecked((int)0x80040104);
             private static readonly Guid DocHostCommands = new Guid("F38BC242-B950-11D1-8918-00C04FC2C836");
 
-            public DocHost(WebBrowser host) : base(host) { }
+            private readonly SecurityManager security;
+
+            public DocHost(IeBrowser host) : base(host) { security = new SecurityManager(host.policy); }
+
+            public int QueryService(ref Guid service, ref Guid riid, out IntPtr result)
+            {
+                result = IntPtr.Zero;
+                if (service != typeof(IInternetSecurityManager).GUID) return unchecked((int)0x80004002); // E_NOINTERFACE
+                var unknown = Marshal.GetIUnknownForObject(security);
+                try { return Marshal.QueryInterface(unknown, ref riid, out result); }
+                finally { Marshal.Release(unknown); }
+            }
 
             public int QueryStatus(IntPtr group, uint count, IntPtr commands, IntPtr text)
             {
@@ -154,6 +165,12 @@ namespace AcikIE
                 if (output != IntPtr.Zero) Marshal.GetNativeVariantForObject(true, output);
                 return S_OK;
             }
+        }
+
+        [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IServiceProvider
+        {
+            [PreserveSig] int QueryService(ref Guid service, ref Guid riid, out IntPtr result);
         }
 
         [ComImport, Guid("B722BCCB-4E68-101B-A2BC-00AA00404770"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

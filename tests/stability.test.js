@@ -38,6 +38,20 @@ const approve = (page, sites) => page.evaluate((s) => chrome.storage.local.set({
     }
   });
 
+  await step("Geç yanıt veren cihaz da kendi IE sürümünü alır", async () => {
+    const from = reports.length;
+    const slow = await context.newPage();
+    await slow.goto(viewer(`http://127.0.0.2:${port}/gec`));
+    await sleep(1500);
+    const fast = await context.newPage();
+    await fast.goto(viewer(`http://127.0.0.6:${port}/kim`));
+    assert.equal(await waitReport("kim", from), "127.0.0.6|11");
+    assert.equal(await waitReport("gec", from), "7");
+    assert.equal(await slow.locator("#back").isDisabled(), true, "Boş belge geçmişe eklendi");
+    await slow.close();
+    await fast.close();
+  });
+
   await page.bringToFront();
   await page.goto("about:blank");
   await page.goto(viewer(base + "/"));
@@ -65,11 +79,17 @@ const approve = (page, sites) => page.evaluate((s) => chrome.storage.local.set({
     const { owner } = hostWindow(probe("list"));
     const chrome = probe("list").find((w) => w.hwnd === owner);
     const target = await page.evaluate(() => { const r = document.getElementById("options").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, h: innerHeight }; });
+    const click = async () => {
+      await page.evaluate(() => { window.tiklandi = 0; });
+      const ms = probe("responsive", "-Window", owner, "-X", Math.round(chrome.clientX + target.x), "-Y", Math.round(chrome.clientBottom - target.h + target.y));
+      await sleep(700);
+      return { ms, clicked: await page.evaluate(() => Boolean(window.tiklandi)) };
+    };
+    const normal = await click();
+    assert.ok(normal.clicked, "Kilit yokken de tıklama ulaşmıyor, test hatalı: " + JSON.stringify({ normal, chrome, target }));
     await waitReport("kilit", await go(page, "/kilit"));
     await sleep(1200);
-    const ms = probe("responsive", "-Window", owner, "-X", Math.round(chrome.clientX + 8 + target.x), "-Y", Math.round(chrome.clientBottom - target.h + target.y));
-    await sleep(700);
-    const clicked = await page.evaluate(() => Boolean(window.tiklandi));
+    const { ms, clicked } = await click();
     probe("shot", "-Path", path.join(SHOTS, "kilit.png"));
     assert.ok(ms >= 0 && ms < 500 && clicked, JSON.stringify({ ms, clicked }));
     return `yanıt ${ms} ms, tıklama ulaştı`;

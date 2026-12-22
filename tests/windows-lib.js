@@ -36,6 +36,7 @@ const PAGES = {
   "/frame": `<title>Çerçeve</title><iframe src="http://localhost:PORT/disari"></iframe>`,
   "/kilit": `<title>Kilitlenen</title><object id="cam" classid="clsid:${CLSID}" width="400" height="200"></object>
     ${report("kilit", "setTimeout(function () { document.getElementById('cam').Hang(12000); }, 500); return 'basladi';")}`,
+  "/gec": `<!DOCTYPE html><title>Geç</title>${report("gec", "return document.documentMode;")}`,
   "/betikhatasi": `<title>Betik hatası</title><script>olmayanFonksiyon();</script>${report("betik", "return 'devam';")}`,
 };
 const server = http.createServer((req, res) => {
@@ -54,8 +55,11 @@ const server = http.createServer((req, res) => {
     if (ok) reports.push({ ad: "parola", veri: "girildi" });
     res.writeHead(ok ? 200 : 401, { "WWW-Authenticate": 'Basic realm="DVR"' }).end();
   } else if (PAGES[url.pathname]) {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(PAGES[url.pathname].replace("PORT", server.address().port));
+    // "/gec": geç yanıt veren cihaz.
+    setTimeout(() => {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(PAGES[url.pathname].replace("PORT", server.address().port));
+    }, url.pathname === "/gec" ? 4000 : 0);
   } else res.writeHead(404).end();
 });
 
@@ -82,7 +86,7 @@ function checkAligned(stage) {
   assert.ok(chrome, "Chrome penceresi bulunamadı: " + JSON.stringify(list));
   const gap = {
     left: host.x - chrome.clientX - (chrome.clientW - stage.width) / 2,
-    bottom: host.y + host.h - chrome.clientBottom, width: host.w - stage.width, height: host.h - stage.height,
+    bottom: host.y + host.h - chrome.clientBottom + (chrome.clientW - stage.width) / 2, // Edge kenar boşluğu width: host.w - stage.width, height: host.h - stage.height,
   };
   for (const [k, v] of Object.entries(gap)) assert.ok(Math.abs(v) <= 1, `Konum kaymış (${k}=${v}): ${JSON.stringify({ host, chrome, stage })}`);
   assert.ok(list.indexOf(host) < list.indexOf(chrome), "IE penceresi Chrome'un arkasında");

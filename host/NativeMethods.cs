@@ -35,6 +35,7 @@ namespace AcikIE
         [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool UnhookWinEvent(IntPtr hook);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int GetClassNameW(IntPtr h, StringBuilder text, int max);
+        [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool AttachThreadInput(uint from, uint to, bool attach);
         [DllImport("user32.dll")] private static extern int SetWindowLongW(IntPtr h, int index, int value);
         [DllImport("user32.dll")] private static extern IntPtr SetWindowLongPtrW(IntPtr h, int index, IntPtr value);
 
@@ -65,6 +66,12 @@ namespace AcikIE
             const int GWLP_HWNDPARENT = -8;
             if (IntPtr.Size == 8) SetWindowLongPtrW(window, GWLP_HWNDPARENT, owner);
             else SetWindowLongW(window, GWLP_HWNDPARENT, owner.ToInt32());
+
+            // Sahiplik, iki programın girdi kuyruğunu birleştirir: kilitlenen bir ActiveX, Chrome'un
+            // fare ve klavyesini de durdururdu. Kuyrukları yeniden ayır.
+            uint pid;
+            var detached = AttachThreadInput(GetWindowThreadProcessId(window, out pid), GetWindowThreadProcessId(owner, out pid), false);
+            Log.Info("sahip", "kuyruk ayrıldı=" + detached);
         }
     }
 }
