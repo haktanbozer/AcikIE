@@ -13,7 +13,9 @@ namespace AcikIE
         {
             AutoScaleMode = AutoScaleMode.None;
             Text = "AcikIE";
-            ClientSize = new Size(1024, 720);
+            ShowIcon = false;
+            var screen = Screen.PrimaryScreen.WorkingArea;
+            Size = new Size(Math.Min(1040, screen.Width - 40), Math.Min(760, screen.Height - 40));
             StartPosition = FormStartPosition.CenterScreen;
             Browser = new IeBrowser(policy);
             Controls.Add(Browser);
@@ -21,7 +23,7 @@ namespace AcikIE
             // Başlığı sayfa belirler; kullanıcı gerçek sunucuyu da görsün.
             Browser.DocumentTitleChanged += (s, e) => UpdateTitle();
             Browser.Navigated += (s, e) => UpdateTitle();
-            Browser.CloseRequested += Close;
+            Browser.CloseRequested += () => { if (!IsDisposed) Close(); };
         }
 
         private void UpdateTitle()

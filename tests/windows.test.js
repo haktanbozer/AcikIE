@@ -67,15 +67,22 @@ async function waitReport(ad, from = 0, ms = 20000) {
 
 const hostWindow = (list) => list.find((w) => w.process === "AcikIE.Host" && w.title === "AcikIE" && w.w > 100);
 
-/** IE penceresi, Chrome'un sayfa alanında üst çubuğun tam altında mı? */
-function checkAligned(barHeight) {
-  const list = probe("list");
+/**
+ * IE penceresi, eklentinin ayırdığı alanla çakışıyor ve Chrome'un üstünde mi? Yer, Chrome penceresinin
+ * alt kenarından hesaplanır; programın kullandığı iç pencere sekme taşınınca yanlış bildirebiliyor.
+ */
+function checkAligned(stage) {
+  const list = probe("list"); // Üstten alta sıralı.
   const host = hostWindow(list);
   assert.ok(host?.visible, "IE penceresi görünmüyor: " + JSON.stringify(list));
-  const area = list.find((w) => w.cls === "Chrome_RenderWidgetHostHWND" && w.owner === host.owner && w.visible);
-  assert.ok(area, "Sayfa penceresi bulunamadı: " + JSON.stringify(list));
-  const gap = { x: host.x - area.x, y: host.y - area.y - barHeight, w: host.w - area.w, bottom: host.y + host.h - area.y - area.h };
-  for (const [k, v] of Object.entries(gap)) assert.ok(Math.abs(v) <= 1, `Konum kaymış (${k}=${v}): ${JSON.stringify({ host, area })}`);
+  const chrome = list.find((w) => w.hwnd === host.owner);
+  assert.ok(chrome, "Chrome penceresi bulunamadı: " + JSON.stringify(list));
+  const gap = {
+    left: host.x - chrome.clientX - (chrome.clientW - stage.width) / 2,
+    bottom: host.y + host.h - chrome.clientBottom, width: host.w - stage.width, height: host.h - stage.height,
+  };
+  for (const [k, v] of Object.entries(gap)) assert.ok(Math.abs(v) <= 1, `Konum kaymış (${k}=${v}): ${JSON.stringify({ host, chrome, stage })}`);
+  assert.ok(list.indexOf(host) < list.indexOf(chrome), "IE penceresi Chrome'un arkasında");
   return host;
 }
 
@@ -106,7 +113,10 @@ function checkAligned(barHeight) {
   };
 
   const page = await context.newPage();
-  const bar = () => page.evaluate(() => Math.round(document.getElementById("stage").getBoundingClientRect().top * devicePixelRatio));
+  const stage = () => page.evaluate(() => {
+    const r = document.getElementById("stage").getBoundingClientRect();
+    return { width: Math.round(r.width * devicePixelRatio), height: Math.round(r.height * devicePixelRatio) };
+  });
   const go = async (pathname) => {
     const from = reports.length;
     await page.fill("#address", base + pathname);
@@ -125,7 +135,7 @@ function checkAligned(barHeight) {
 
   await step("IE alanı sekmede doğru yerde", async () => {
     await sleep(500);
-    const host = checkAligned(await bar());
+    const host = checkAligned(await stage());
     probe("shot", "-Path", path.join(SHOTS, "sayfa.png"));
     return `${host.w}x${host.h}`;
   });
@@ -146,7 +156,7 @@ function checkAligned(barHeight) {
     await other.close();
     await page.bringToFront();
     await sleep(600);
-    checkAligned(await bar());
+    checkAligned(await stage());
   });
 
   await step("Simge durumunda gizlenir, geri gelir", async () => {
@@ -156,7 +166,7 @@ function checkAligned(barHeight) {
     assert.equal(hostWindow(probe("list")).visible, false);
     probe("restore", "-Window", owner);
     await sleep(1000);
-    checkAligned(await bar());
+    checkAligned(await stage());
   });
 
   await step("Sekme yeni pencereye taşınınca birlikte gider", async () => {
@@ -167,8 +177,9 @@ function checkAligned(barHeight) {
       await chrome.windows.create({ tabId: tab.id, left: 80, top: 60, width: 850, height: 600, focused: true });
     });
     await sleep(2000);
-    const host = checkAligned(await bar());
+    const host = checkAligned(await stage());
     assert.notEqual(host.owner, before);
+    probe("shot", "-Path", path.join(SHOTS, "tasinan-sekme.png"));
   });
 
   await step("32 bit ActiveX yüklenir, betikten çağrılır ve ekranda görünür", async () => {

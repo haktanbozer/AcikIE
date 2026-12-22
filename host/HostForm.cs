@@ -177,6 +177,7 @@ namespace AcikIE
             if (!NativeMethods.IsWindowVisible(Handle))
                 NativeMethods.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0,
                     keep | NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_SHOWWINDOW);
+            NativeMethods.PlaceAbove(Handle, tracker.Window);
         }
 
         private void StartRehost()
@@ -192,6 +193,8 @@ namespace AcikIE
                 rehostTimer.Stop();
                 NativeMethods.SetOwner(Handle, tracker.Window);
                 Place();
+                // Sahip değişince Windows sırayı kendisi düzeltmez.
+                NativeMethods.PlaceAbove(Handle, tracker.Window);
             }
             else if (++rehostAttempts > 40)
             {

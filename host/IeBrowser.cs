@@ -108,6 +108,19 @@ namespace AcikIE
 
         private bool zoomApplied;
 
+        protected override void WndProc(ref Message m)
+        {
+            const int WM_PARENTNOTIFY = 0x0210, WM_DESTROY = 0x0002;
+            const uint GA_PARENT = 1;
+            // window.close(), WindowClosing olayı göndermeden IE denetimini yok edebiliyor.
+            // Yalnızca doğrudan alt pencereye bak: gezinirken iç pencereler de yok edilir.
+            var closed = m.Msg == WM_PARENTNOTIFY && ((long)m.WParam & 0xFFFF) == WM_DESTROY &&
+                         !Disposing && !IsDisposed && NativeMethods.GetAncestor(m.LParam, GA_PARENT) == Handle;
+            base.WndProc(ref m);
+            var handler = CloseRequested;
+            if (closed && handler != null && IsHandleCreated) BeginInvoke(handler);
+        }
+
         protected override WebBrowserSiteBase CreateWebBrowserSiteBase()
         {
             return new DocHost(this);
@@ -187,7 +200,6 @@ namespace AcikIE
 
             public void WindowClosing(bool isChildWindow, ref bool cancel)
             {
-                Log.Info("pencere", "WindowClosing");
                 cancel = true; // "Pencere kapatılsın mı?" sorusunu engelle, kararı biz verelim.
                 var handler = owner.CloseRequested;
                 if (handler != null) owner.BeginInvoke(handler);

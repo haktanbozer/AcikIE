@@ -56,6 +56,10 @@ namespace AcikIE
         {
             if (!NativeMethods.IsWindow(Window) || NativeMethods.IsIconic(Window)) return null;
 
+            NativeMethods.RECT client;
+            var corner = new NativeMethods.POINT();
+            if (!NativeMethods.GetClientRect(Window, out client) || !NativeMethods.ClientToScreen(Window, ref corner)) return null;
+
             // Chrome her görünür sayfanın üstüne aynı boyutta bir pencere koyar. DevTools veya yan
             // panel açıksa birden çok olur; boyutu en yakın olanı seç.
             var best = int.MaxValue;
@@ -66,6 +70,9 @@ namespace AcikIE
                 if (NativeMethods.IsWindowVisible(child) && NativeMethods.ClassName(child) == PageClass &&
                     NativeMethods.GetWindowRect(child, out r))
                 {
+                    // Sekme yeni pencereye taşınınca bu pencere bir süre sol üst köşede kalır.
+                    // Sayfanın üstünde sekme şeridi olması gerekiyorsa o konum eskidir.
+                    if (r.Top <= corner.Y + 1 && expected.Height < client.Height - 10) return true;
                     var diff = Math.Abs(r.Width - expected.Width) + Math.Abs(r.Height - expected.Height);
                     if (diff < best)
                     {
@@ -78,9 +85,6 @@ namespace AcikIE
             if (best != int.MaxValue) return origin;
 
             // Yedek yol: sayfa, istemci alanının altına yaslı ve yatayda ortalıdır.
-            NativeMethods.RECT client;
-            var corner = new NativeMethods.POINT();
-            if (!NativeMethods.GetClientRect(Window, out client) || !NativeMethods.ClientToScreen(Window, ref corner)) return null;
             return new Point(corner.X + Math.Max(0, (client.Width - expected.Width) / 2),
                              corner.Y + Math.Max(0, client.Height - expected.Height));
         }

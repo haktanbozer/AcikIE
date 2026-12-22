@@ -4,7 +4,7 @@ param([Parameter(Mandatory)][ValidateSet('list','move','track','minimize','resto
 $ErrorActionPreference = 'Stop'
 Add-Type -ReferencedAssemblies System.Drawing @'
 using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text; using System.Diagnostics; using System.Threading;
-public class Win { public long hwnd; public long owner; public string cls; public string title; public string process; public int pid; public bool visible; public bool iconic; public int x,y,w,h; }
+public class Win { public long hwnd; public long owner; public string cls; public string title; public string process; public int pid; public bool visible; public bool iconic; public int x,y,w,h; public int clientX,clientBottom,clientW; }
 public static class Probe {
   delegate bool EP(IntPtr h, IntPtr l);
   [StructLayout(LayoutKind.Sequential)] struct R { public int l,t,r,b; }
@@ -19,9 +19,12 @@ public static class Probe {
   [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
   [DllImport("user32")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int g, uint f);
-  static Win Info(IntPtr h) { R r; GetWindowRect(h, out r); int pid; GetWindowThreadProcessId(h, out pid);
+  [StructLayout(LayoutKind.Sequential)] struct P { public int x,y; }
+  [DllImport("user32")] static extern bool GetClientRect(IntPtr h, out R r);
+  [DllImport("user32")] static extern bool ClientToScreen(IntPtr h, ref P p);
+  static Win Info(IntPtr h) { R k; GetClientRect(h, out k); P q = new P(); ClientToScreen(h, ref q); R r; GetWindowRect(h, out r); int pid; GetWindowThreadProcessId(h, out pid);
     var t = new StringBuilder(300); GetWindowTextW(h, t, 300); var c = new StringBuilder(200); GetClassNameW(h, c, 200); string p = ""; try { p = Process.GetProcessById(pid).ProcessName; } catch {}
-    return new Win { hwnd=(long)h, owner=(long)GetWindow(h,4), cls=c.ToString(), title=t.ToString(), process=p, pid=pid, visible=IsWindowVisible(h), iconic=IsIconic(h), x=r.l, y=r.t, w=r.r-r.l, h=r.b-r.t }; }
+    return new Win { hwnd=(long)h, owner=(long)GetWindow(h,4), cls=c.ToString(), title=t.ToString(), process=p, pid=pid, visible=IsWindowVisible(h), iconic=IsIconic(h), x=r.l, y=r.t, w=r.r-r.l, h=r.b-r.t, clientX=q.x, clientBottom=q.y+k.b, clientW=k.r }; }
   public static Win[] List() { var o = new List<Win>(); EnumWindows((h,l)=>{ var i=Info(h);
       if (i.process=="AcikIE.Host" || (i.visible && i.cls.StartsWith("Chrome_WidgetWin_"))) { o.Add(i);
         if (i.cls.StartsWith("Chrome_WidgetWin_")) EnumChildWindows(h,(k,m)=>{ var j=Info(k); if (j.cls=="Chrome_RenderWidgetHostHWND") { j.owner=(long)h; o.Add(j);} return true; },IntPtr.Zero); }

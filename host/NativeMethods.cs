@@ -38,6 +38,21 @@ namespace AcikIE
         [DllImport("user32.dll")] private static extern int SetWindowLongW(IntPtr h, int index, int value);
         [DllImport("user32.dll")] private static extern IntPtr SetWindowLongPtrW(IntPtr h, int index, IntPtr value);
 
+        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint command);
+        [DllImport("user32.dll")] private static extern int GetWindowLongW(IntPtr h, int index);
+
+        /// <summary>Pencereyi sahibinin hemen üstüne koyar; başka uygulamaların önüne geçirmez.</summary>
+        public static void PlaceAbove(IntPtr window, IntPtr owner)
+        {
+            const uint GW_HWNDPREV = 3, SWP_NOOWNERZORDER = 0x0200;
+            const int GWL_EXSTYLE = -20, WS_EX_TOPMOST = 8;
+            var above = GetWindow(owner, GW_HWNDPREV);
+            if (above == window) return;
+            // En üstte sabit bir pencerenin ardına konan pencere de sabitlenir; onun yerine HWND_TOP.
+            if (above != IntPtr.Zero && (GetWindowLongW(above, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0) above = IntPtr.Zero;
+            SetWindowPos(window, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        }
+
         public static string ClassName(IntPtr h)
         {
             var text = new StringBuilder(256);
