@@ -72,7 +72,7 @@ function onHostMessage(message) {
       document.title = message.text || currentUrl;
       break;
     case "state":
-      if (isWebUrl(message.url)) setUrl(message.url);
+      if (isWebUrl(message.url)) setUrl(message.url, false);
       updateButtons(message);
       break;
     case "blocked":
@@ -144,16 +144,20 @@ chrome.tabs.onActivated.addListener((info) => {
 chrome.tabs.onAttached.addListener((id, info) => {
   if (id !== tabId) return;
   windowId = info.newWindowId;
-  send({ type: "rehost" });
+  send({ type: "rehost", title: document.title });
 });
 
 // --- Arayüz ---
 
-function setUrl(url) {
+function setUrl(url, typed = true) {
   currentUrl = url;
   if (document.activeElement !== $("address")) $("address").value = url;
-  // Sekme yenilenince aynı sayfa açılsın.
-  history.replaceState(null, "", "#" + encodeURIComponent(url));
+  // Sekme yenilenince aynı sayfa açılsın. Bu adres Chrome geçmişine yazılır; bazı cihazlar parolayı
+  // adresle gönderdiği için sayfanın kendi gittiği adreslerin sorgu kısmı saklanmaz.
+  const kept = new URL(url);
+  kept.username = kept.password = "";
+  if (!typed) kept.search = kept.hash = "";
+  history.replaceState(null, "", "#" + encodeURIComponent(kept.href));
 }
 
 function updateButtons(state) {

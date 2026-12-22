@@ -64,7 +64,8 @@ namespace AcikIE
             try { form.BeginInvoke(new Action(Application.Exit)); }
             catch (InvalidOperationException) { }
             Thread.Sleep(3000);
-            Environment.Exit(0);
+            // Environment.Exit, kilitli bir eklentinin kapanış kodunu bekleyip takılabilir.
+            System.Diagnostics.Process.GetCurrentProcess().Kill();
         }
 
         private static IntPtr ParseParentWindow(string[] args)

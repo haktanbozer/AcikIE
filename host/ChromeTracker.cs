@@ -35,20 +35,40 @@ namespace AcikIE
             return true;
         }
 
-        /// <summary>Sekme başka pencereye taşındığında öndeki Chrome penceresini bulur.</summary>
-        public bool AttachForeground()
+        /// <summary>
+        /// Sekmenin taşındığı Chrome penceresini bulur. Pencere başlığı etkin sekmenin başlığıyla başlar;
+        /// birden çok pencere uyarsa öndeki seçilir. Odak yeni pencereye geç gelebildiği için eski
+        /// pencere ancak allowSame ile (bir süre bekledikten sonra) kabul edilir.
+        /// </summary>
+        public IntPtr FindMovedTo(IntPtr from, string title, bool allowSame)
         {
-            var window = NativeMethods.GetForegroundWindow();
-            if (window == IntPtr.Zero ||
-                !NativeMethods.ClassName(window).StartsWith(TopLevelClassPrefix, StringComparison.Ordinal)) return false;
-            if (NativeMethods.IsWindow(Window))
+            uint pid = 0;
+            if (NativeMethods.IsWindow(from)) NativeMethods.GetWindowThreadProcessId(from, out pid);
+            var matches = new System.Collections.Generic.List<IntPtr>();
+            if (pid != 0 && title.Length > 0)
             {
-                uint oldPid, newPid;
-                NativeMethods.GetWindowThreadProcessId(Window, out oldPid);
-                NativeMethods.GetWindowThreadProcessId(window, out newPid);
-                if (oldPid != newPid) return false; // Başka bir Chromium uygulaması.
+                NativeMethods.EnumWindows((window, _) =>
+                {
+                    if (NativeMethods.IsWindowVisible(window) && IsBrowser(window, pid) &&
+                        NativeMethods.Title(window).StartsWith(title, StringComparison.Ordinal)) matches.Add(window);
+                    return true;
+                }, IntPtr.Zero);
             }
-            return Attach(window);
+
+            var front = NativeMethods.GetForegroundWindow();
+            var found = matches.Count == 1 ? matches[0]
+                : front != IntPtr.Zero && IsBrowser(front, pid) && (matches.Count == 0 || matches.Contains(front)) ? front
+                : IntPtr.Zero;
+            return found != from || allowSame ? found : IntPtr.Zero;
+        }
+
+        /// <summary>pid 0 ise herhangi bir Chromium penceresi; değilse aynı tarayıcı olmalı.</summary>
+        private static bool IsBrowser(IntPtr window, uint pid)
+        {
+            uint owner;
+            NativeMethods.GetWindowThreadProcessId(window, out owner);
+            return (pid == 0 || owner == pid) &&
+                   NativeMethods.ClassName(window).StartsWith(TopLevelClassPrefix, StringComparison.Ordinal);
         }
 
         /// <summary>Sayfa alanının sol üst köşesi (fiziksel piksel). expected: eklentinin bildirdiği boyut.</summary>

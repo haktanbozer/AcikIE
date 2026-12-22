@@ -54,6 +54,17 @@ namespace AcikIE
             SetWindowPos(window, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
         }
 
+        [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool EnumWindows(EnumProc proc, IntPtr param);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowTextW(IntPtr h, StringBuilder text, int max);
+
+        public static string Title(IntPtr h)
+        {
+            var text = new StringBuilder(1024);
+            GetWindowTextW(h, text, text.Capacity);
+            return text.ToString();
+        }
+
         public static string ClassName(IntPtr h)
         {
             var text = new StringBuilder(256);

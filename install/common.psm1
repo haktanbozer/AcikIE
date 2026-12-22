@@ -29,6 +29,8 @@ function Remove-AcikIEFiles {
     if (-not (Test-Path -LiteralPath (Join-Path $InstallDir 'AcikIE.Host.exe'))) {
         throw "$InstallDir klasörü var ama AcikIE'ye ait görünmüyor. Klasörü kontrol edin."
     }
+    # exe en son silinir: yarıda kalan bir kaldırma yeniden denenebilsin.
+    Get-ChildItem -LiteralPath $InstallDir -Force | Where-Object { $_.Name -ne 'AcikIE.Host.exe' } | Remove-Item -Recurse -Force
     Remove-Item -LiteralPath $InstallDir -Recurse -Force
 }
 

@@ -16,6 +16,8 @@ namespace AcikIE
         private readonly ChromeTracker tracker = new ChromeTracker();
         private readonly Timer rehostTimer = new Timer { Interval = 150 };
         private int rehostAttempts;
+        private IntPtr rehostFrom;     // Sekmenin ayrıldığı pencere.
+        private string rehostTitle = "";
 
         // Kanca olayı kaçırılırsa (ör. sayfa penceresi geç oluşursa) konumu düzeltir.
         private readonly Timer placeTimer = new Timer { Interval = 200 };
@@ -24,6 +26,7 @@ namespace AcikIE
         private Rectangle bounds;      // Sayfa alanına göre, fiziksel piksel.
         private Size viewport;         // Sayfa alanının tamamı, fiziksel piksel.
         private bool wantVisible;
+        private string pendingUrl;     // Motor hazır olana kadar istenen son adres.
         private int zoom = 100;
 
         public HostForm(NativeChannel channel, IntPtr chromeWindow)
@@ -42,7 +45,7 @@ namespace AcikIE
             rehostTimer.Tick += (s, e) => TryRehost();
             // İlk açılışta Chrome tutamacı verir; vermezse öndeki pencereden bulunur.
             if (tracker.Attach(chromeWindow)) NativeMethods.SetOwner(Handle, tracker.Window);
-            else StartRehost();
+            else StartRehost("");
         }
 
         protected override bool ShowWithoutActivation { get { return true; } }
@@ -76,7 +79,7 @@ namespace AcikIE
                     case "forward": if (browser != null) browser.GoForward(); break;
                     case "refresh": if (browser != null) browser.Refresh(WebBrowserRefreshOption.Completely); break;
                     case "stop": if (browser != null) browser.Stop(); break;
-                    case "rehost": StartRehost(); break;
+                    case "rehost": StartRehost(Str(m, "title")); break;
                 }
             }
             catch (Exception ex)
@@ -95,6 +98,13 @@ namespace AcikIE
             var mode = Int(m, "ieMode", 11);
             var modeLock = new IeMode(mode, Path.GetFileName(Application.ExecutablePath));
 
+            try { StartBrowser(mode, modeLock, Str(m, "url")); }
+            catch { modeLock.Dispose(); throw; } // Diğer sekmeler kilidi beklemesin.
+        }
+
+        private void StartBrowser(int mode, IeMode modeLock, string url)
+        {
+            pendingUrl = url;
             browser = new IeBrowser(policy);
             browser.SetZoom(zoom);
             browser.DocumentTitleChanged += (s, e) => channel.Send("title", "text", browser.DocumentTitle);
@@ -111,13 +121,14 @@ namespace AcikIE
             channel.Send("ready", "version", Application.ProductVersion, "engine", browser.Version.ToString());
 
             // Önce boş belge: IE sürümü burada okunur. Yavaş bir cihazı beklerken kilit tutulmaz.
-            var url = Str(m, "url");
             WebBrowserDocumentCompletedEventHandler first = null;
             first = (s, e) =>
             {
                 browser.DocumentCompleted -= first;
                 modeLock.Dispose();
-                HandleMessage(new Dictionary<string, object> { { "type", "navigate" }, { "url", url } });
+                var next = pendingUrl;
+                pendingUrl = null;
+                HandleMessage(new Dictionary<string, object> { { "type", "navigate" }, { "url", next } });
             };
             browser.DocumentCompleted += first;
             browser.Navigate("about:blank");
@@ -130,6 +141,11 @@ namespace AcikIE
             if (!policy.IsAllowed(url))
             {
                 SendBlocked(url, false);
+                return;
+            }
+            if (pendingUrl != null)
+            {
+                pendingUrl = url; // Kullanıcı açılışı beklemeden başka adres istedi.
                 return;
             }
             Log.Info("git", new Uri(url).Host);
@@ -173,7 +189,8 @@ namespace AcikIE
             var shown = NativeMethods.IsWindowVisible(Handle);
 
             // Chrome simge durumundaysa da origin null olur ve pencere gizlenir.
-            var origin = wantVisible && bounds.Width > 0 && bounds.Height > 0 ? tracker.PageOrigin(viewport) : null;
+            // Yeni pencere bulunana kadar eski pencerenin üstünde kalma.
+            var origin = wantVisible && !rehostTimer.Enabled && bounds.Width > 0 && bounds.Height > 0 ? tracker.PageOrigin(viewport) : null;
             if (origin == null)
             {
                 if (shown)
@@ -196,27 +213,30 @@ namespace AcikIE
             NativeMethods.PlaceAbove(Handle, tracker.Window);
         }
 
-        private void StartRehost()
+        private void StartRehost(string title)
         {
             rehostAttempts = 0;
+            rehostFrom = tracker.Window;
+            rehostTitle = title;
             rehostTimer.Start();
+            Place();
         }
 
         private void TryRehost()
         {
-            if (tracker.AttachForeground())
+            var last = ++rehostAttempts >= 40;
+            var found = tracker.FindMovedTo(rehostFrom, rehostTitle, rehostAttempts > 7);
+            if (found == IntPtr.Zero && !last) return;
+
+            rehostTimer.Stop();
+            if (tracker.Attach(found) || NativeMethods.IsWindow(tracker.Window))
             {
-                rehostTimer.Stop();
                 NativeMethods.SetOwner(Handle, tracker.Window);
                 Place();
                 // Sahip değişince Windows sırayı kendisi düzeltmez.
                 NativeMethods.PlaceAbove(Handle, tracker.Window);
             }
-            else if (++rehostAttempts > 40)
-            {
-                rehostTimer.Stop();
-                channel.Send("error", "message", "Chrome penceresi bulunamadı. Sekmeyi yenileyin.");
-            }
+            else channel.Send("error", "message", "Chrome penceresi bulunamadı. Sekmeyi yenileyin.");
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)

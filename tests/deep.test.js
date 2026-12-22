@@ -33,9 +33,9 @@ const viewer = (url) => `chrome-extension://${ID}/viewer.html#${encodeURICompone
       times.push(Date.now() - t);
       await tab.close();
     }
-    times.sort((a, b) => a - b);
-    assert.ok(times[2] < 3000, String(times));
-    return `ortanca ${times[2]} ms (${times.join(", ")})`;
+    const median = [...times].sort((a, b) => a - b)[2];
+    assert.ok(median < 3000, String(times));
+    return `ortanca ${median} ms (sırayla ${times.join(", ")})`;
   });
 
   await page.bringToFront();
@@ -50,6 +50,8 @@ const viewer = (url) => `chrome-extension://${ID}/viewer.html#${encodeURICompone
     const from = reports.length;
     probe("type", "-Text", "admin{BACKSPACE}n2{TAB}gizli5{ENTER}");
     assert.equal(await waitReport("girdi", from, 6000), "admin2|gizli5");
+    await sleep(500);
+    assert.ok(!page.url().includes("gizli5"), "Parola sekme adresine (Chrome geçmişine) yazıldı: " + page.url());
   });
 
   await step("IE alanından Chrome'un adres çubuğuna geçince yazı Chrome'a gider", async () => {
@@ -94,6 +96,23 @@ const viewer = (url) => `chrome-extension://${ID}/viewer.html#${encodeURICompone
     await sleep(3000);
     const host = checkAligned(await getStage(page));
     assert.notEqual(host.owner, before, "IE alanı eski pencerede kaldı");
+  });
+
+  await step("Sekme, hiç odaklanmayan pencereye taşınınca da bulunur", async () => {
+    const before = hostWindow(probe("list")).owner;
+    await page.evaluate(async () => {
+      const me = await chrome.tabs.getCurrent();
+      const other = await chrome.windows.create({ url: "about:blank", left: 40, top: 50, width: 820, height: 560, focused: false });
+      await chrome.windows.update(me.windowId, { focused: true });
+      await new Promise((r) => setTimeout(r, 500));
+      await chrome.tabs.move(me.id, { windowId: other.id, index: -1 });
+      await chrome.tabs.update(me.id, { active: true });
+    });
+    await sleep(2500);
+    const host = checkAligned(await getStage(page));
+    assert.notEqual(host.owner, before);
+    await page.evaluate(async () => { const me = await chrome.tabs.getCurrent(); await chrome.windows.update(me.windowId, { focused: true }); });
+    await sleep(500);
   });
 
   await step("Hızlı boyutlandırma sonrası konum doğru", async () => {

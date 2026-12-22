@@ -1,7 +1,7 @@
 # AcikIE
 
 Internet Explorer ve ActiveX isteyen eski sayfaları (DVR/NVR, IP kamera, kurumsal paneller) Chrome veya Edge
-sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.2 prototip.**
+sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.3 prototip.**
 
 ## Kurulum
 
@@ -62,7 +62,8 @@ Bilmediğiniz siteleri onaylamayın ve cihazlarınızı internete doğrudan açm
 ## Testler
 
 Her gönderimde GitHub Actions, gerçek Windows'ta kurulumu, IE 7–11 modlarını, 32 bit ActiveX'i, pencere takibini,
-%125/%150 ölçeği, Edge'i, kilitlenen ve çöken eklentileri, eşzamanlı sekmeleri ve bellek kullanımını dener.
+%125/%150 ölçeği, Edge'i, kilitlenen ve çöken eklentileri, eşzamanlı sekmeleri, klavye girişini
+ve beş dakikalık sürekli kullanımı dener.
 Gerçek kamera eklentileri bu testlere dahil değildir.
 
 ## Sorun bildirme

@@ -26,14 +26,19 @@ export async function getSites() {
   return (await chrome.storage.local.get({ sites: {} })).sites;
 }
 
+/** Aynı anda iki sekmeden verilen onaylar birbirini ezmesin diye sıraya konur. */
+function change(edit) {
+  return navigator.locks.request("sites", async () => {
+    const sites = await getSites();
+    edit(sites);
+    await chrome.storage.local.set({ sites });
+  });
+}
+
 export async function saveSite(host, settings) {
-  const sites = await getSites();
-  sites[host] = { ieMode: 11, ...sites[host], ...settings };
-  await chrome.storage.local.set({ sites });
+  await change((sites) => { sites[host] = { ieMode: 11, ...sites[host], ...settings }; });
 }
 
 export async function removeSite(host) {
-  const sites = await getSites();
-  delete sites[host];
-  await chrome.storage.local.set({ sites });
+  await change((sites) => { delete sites[host]; });
 }
