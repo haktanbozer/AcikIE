@@ -12,8 +12,8 @@ if ($Expect -eq 'installed') {
         if ([IO.File]::ReadAllBytes($file)[0] -ne 0x7B) { $bad += "JSON BOM ile başlıyor: $file" }
     }
     # Normal kullanıcılar okuyabilmeli ama değiştirememeli.
-    $write = (Get-Acl $dir).Access | Where-Object {
-        $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -eq 'S-1-5-32-545' -and
+    $write = (Get-Acl $dir).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object {
+        $_.IdentityReference.Value -eq 'S-1-5-32-545' -and
         ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::WriteData) -and $_.AccessControlType -eq 'Allow' }
     if ($write) { $bad += 'Users grubu kurulum klasörüne yazabiliyor' }
 } else {
