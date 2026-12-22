@@ -100,6 +100,7 @@ function checkAligned(barHeight) {
       failures.push(name);
       console.log(`✗ ${name}\n${e.stack}`);
       if (process.env.GITHUB_ACTIONS) console.log(`::error title=${name}::${e.message.slice(0, 1500).replace(/%/g, "%25").replace(/\r?\n/g, "%0A")}`);
+      try { console.log(JSON.stringify(probe("list").filter((w) => w.process === "AcikIE.Host" && w.visible))); } catch {}
       try { probe("shot", "-Path", path.join(SHOTS, `hata-${failures.length}.png`)); } catch {}
     }
   };

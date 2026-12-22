@@ -34,7 +34,7 @@ namespace AcikIE
             this.policy = policy;
             Dock = DockStyle.Fill;
             // Silent=true, betik hatalarının yanında oturum açma ve ActiveX kurulum
-            // pencerelerini de gizler; betik hataları aşağıda ayrıca susturuluyor.
+            // pencerelerini de gizler; betik hatalarını yalnızca Site.Exec susturur.
             ScriptErrorsSuppressed = false;
             AllowWebBrowserDrop = false;
             WebBrowserShortcutsEnabled = true;
@@ -72,14 +72,12 @@ namespace AcikIE
                 RaiseBlocked(url);
                 return;
             }
-            SuppressScriptErrors();
             ApplyZoom();
             base.OnNavigated(e);
         }
 
         protected override void OnDocumentCompleted(WebBrowserDocumentCompletedEventArgs e)
         {
-            SuppressScriptErrors();
             ApplyZoom();
             base.OnDocumentCompleted(e);
         }
@@ -88,26 +86,6 @@ namespace AcikIE
         {
             var handler = Blocked;
             if (handler != null) handler(url);
-        }
-
-        private void SuppressScriptErrors()
-        {
-            try
-            {
-                if (Document == null || Document.Window == null) return;
-                Document.Window.Error -= OnScriptError;
-                Document.Window.Error += OnScriptError;
-            }
-            catch (Exception ex)
-            {
-                // Belge değişirken erişim COM hatası verebilir; sayfayı etkilemez.
-                Log.Info("script", ex.GetType().Name);
-            }
-        }
-
-        private static void OnScriptError(object sender, HtmlElementErrorEventArgs e)
-        {
-            e.Handled = true;
         }
 
         private void ApplyZoom()
@@ -129,6 +107,48 @@ namespace AcikIE
         }
 
         private bool zoomApplied;
+
+        protected override WebBrowserSiteBase CreateWebBrowserSiteBase()
+        {
+            return new Site(this);
+        }
+
+        /// <summary>
+        /// MSHTML betik hatası penceresini açmadan önce buraya sorar. Eski cihaz sayfalarında hata
+        /// yaygındır ve pencere, kapatılana kadar sayfayı kilitler.
+        /// </summary>
+        private sealed class Site : WebBrowserSite, IOleCommandTarget
+        {
+            private const uint OLECMDID_SHOWSCRIPTERROR = 40;
+            private const int S_OK = 0;
+            private const int OLECMDERR_E_NOTSUPPORTED = unchecked((int)0x80040100);
+            private const int OLECMDERR_E_UNKNOWNGROUP = unchecked((int)0x80040104);
+            private static readonly Guid DocHostCommands = new Guid("F38BC242-B950-11D1-8918-00C04FC2C836");
+
+            public Site(WebBrowser host) : base(host) { }
+
+            public int QueryStatus(IntPtr group, uint count, IntPtr commands, IntPtr text)
+            {
+                return OLECMDERR_E_NOTSUPPORTED;
+            }
+
+            public int Exec(IntPtr group, uint id, uint option, IntPtr input, IntPtr output)
+            {
+                if (group == IntPtr.Zero) return OLECMDERR_E_NOTSUPPORTED;
+                if ((Guid)Marshal.PtrToStructure(group, typeof(Guid)) != DocHostCommands) return OLECMDERR_E_UNKNOWNGROUP;
+                if (id != OLECMDID_SHOWSCRIPTERROR) return OLECMDERR_E_NOTSUPPORTED;
+                // true: sayfadaki diğer betikler çalışmaya devam etsin.
+                if (output != IntPtr.Zero) Marshal.GetNativeVariantForObject(true, output);
+                return S_OK;
+            }
+        }
+
+        [ComImport, Guid("B722BCCB-4E68-101B-A2BC-00AA00404770"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IOleCommandTarget
+        {
+            [PreserveSig] int QueryStatus(IntPtr group, uint count, IntPtr commands, IntPtr text);
+            [PreserveSig] int Exec(IntPtr group, uint id, uint option, IntPtr input, IntPtr output);
+        }
 
         protected override void CreateSink()
         {
@@ -167,6 +187,7 @@ namespace AcikIE
 
             public void WindowClosing(bool isChildWindow, ref bool cancel)
             {
+                Log.Info("pencere", "WindowClosing");
                 cancel = true; // "Pencere kapatılsın mı?" sorusunu engelle, kararı biz verelim.
                 var handler = owner.CloseRequested;
                 if (handler != null) owner.BeginInvoke(handler);

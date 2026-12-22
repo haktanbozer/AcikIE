@@ -50,6 +50,11 @@ switch ($Action) {
         $g = [Drawing.Graphics]::FromImage($image)
         $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $image.Size)
         $image.Save($Path)
+        if ($env:SHOTS_IN_LOG) {
+            $small = New-Object Drawing.Bitmap $image, ([int]($b.Width * 0.75)), ([int]($b.Height * 0.75))
+            $small.Save("$Path.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
+            [Console]::Error.WriteLine("SHOT $([IO.Path]::GetFileName($Path)) " + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$Path.jpg")))
+        }
         # Test ActiveX denetiminin rengi ekranda kaç noktada görünüyor?
         $red = 0
         for ($i = 0; $i -lt $b.Width; $i += 8) { for ($j = 0; $j -lt $b.Height; $j += 8) {

@@ -58,6 +58,8 @@ jobs:
       - run: npx playwright install chromium
       - name: Uçtan uca test
         run: npm run test:windows
+        env:
+          SHOTS_IN_LOG: 1
       - name: Yardımcı program günlüğü
         if: always()
         shell: powershell
