@@ -31,11 +31,13 @@ const hostOf = () => probe("list").find((w) => w.process.startsWith("AcikIE.Host
     await button.waitFor({ timeout: 15000 });
     const from = reports.length;
     await button.click();
-    assert.equal(await waitReport("activex64", from), "baglandi:kanal1|64");
+    const result = await waitReport("activex64son", from);
+    assert.match(result, /^baglandi:kanal1\|64#/);
     await sleep(800);
     assert.equal(hostOf().process, "AcikIE.Host64");
     checkAligned(await getStage(page));
     assert.ok(probe("shot", "-Path", path.join(SHOTS, "activex64.png")).red > 200);
+    return result;
   });
 
   await step("64 bitte 32 bit eklenti için 32 bit önerilir", async () => {
@@ -44,9 +46,11 @@ const hostOf = () => probe("list").find((w) => w.process.startsWith("AcikIE.Host
     await button.waitFor({ timeout: 15000 });
     const from = reports.length;
     await button.click();
-    assert.equal(await waitReport("activex", from), "baglandi:kanal1|32");
+    const result = await waitReport("activexson", from);
+    assert.match(result, /^baglandi:kanal1\|32#/);
     await sleep(2800);
     assert.equal(await page.locator("#notice").isVisible(), false, await page.locator("#notice-text").textContent());
+    return result;
   });
 
   await step("Kurulu olmayan eklenti ve istenen dosya algılanır", async () => {
@@ -133,6 +137,7 @@ const hostOf = () => probe("list").find((w) => w.process.startsWith("AcikIE.Host
     await sleep(500);
     await page.click("#fullscreen");
     await sleep(1800);
+    assert.equal(await page.evaluate(() => document.getElementById("header").getBoundingClientRect().height), 5);
     const size = await getStage(page);
     const host = checkAligned(size);
     const screen = probe("shot", "-Path", path.join(SHOTS, "tam-ekran.png"));
@@ -160,8 +165,11 @@ const hostOf = () => probe("list").find((w) => w.process.startsWith("AcikIE.Host
     const tab = await context.newPage();
     const from = reports.length;
     await tab.goto(base + "/").catch(() => {});
-    assert.match(await waitReport("ana", from), /Trident/);
+    const agents = () => reports.slice(from).filter((r) => r.ad === "ana").map((r) => (/Trident/.test(r.veri) ? "IE" : "tarayıcı"));
+    for (let i = 0; i < 100 && !agents().includes("IE"); i++) await sleep(100);
+    assert.ok(agents().includes("IE"), String(agents()));
     await tab.close();
+    return `yükleyenler: ${agents()}`;
   });
 
   await step("'Normal sekmede aç' IE'ye geri dönmez", async () => {

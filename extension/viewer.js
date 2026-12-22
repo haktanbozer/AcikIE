@@ -315,9 +315,16 @@ async function syncFullscreen() {
   if (on === document.body.classList.contains("full")) return;
   document.body.classList.toggle("full", on);
   $("fullscreen").title = on ? "Tam ekrandan çık (Esc)" : "Tam ekran (F11)";
-  if (on) document.activeElement?.blur(); // Odak çubukta kalırsa çubuk gizlenmez.
+  if (on) {
+    document.activeElement?.blur(); // Odak veya fare çubukta kalırsa çubuk gizlenmez.
+    $("header").classList.remove("open");
+  }
   send({ type: "fullscreen", on });
 }
+
+// :hover kullanılmıyor: tam ekran düğmesine basıldığında fare zaten çubuğun üstündedir.
+$("header").addEventListener("pointerenter", () => $("header").classList.add("open"));
+$("header").addEventListener("pointerleave", () => $("header").classList.remove("open"));
 
 const isFullscreen = () => document.body.classList.contains("full");
 $("fullscreen").onclick = () => setFullscreen(!isFullscreen());

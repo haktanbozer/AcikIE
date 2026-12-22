@@ -25,13 +25,20 @@ const report = (name, js) => `<script>
   function yaz(ad, veri) { new Image().src = '/rapor?ad=' + ad + '&veri=' + encodeURIComponent(veri) + '&t=' + (new Date()).getTime(); }
   window.onload = function () { try { yaz('${name}', (function () { ${js} })()); } catch (e) { yaz('${name}', 'HATA ' + e.message); } };
 </script>`;
+// Eklentiyi hazır olana kadar yoklar; onload anındaki durumu ve hazır olma süresini ayrıca bildirir.
+const RETRY = `<script>function dene(son) {
+  var c = document.getElementById('cam'), t = new Date().getTime(), ilk = '';
+  function bir() { try { return c.Login('kanal1') + '|' + c.Bits; } catch (e) { return 'HATA ' + e.message + ' rs=' + c.readyState; } }
+  function yokla() { var s = bir(); if (!ilk) ilk = s; var ms = new Date().getTime() - t;
+    if (s.indexOf('HATA') < 0 || ms > 5000) yaz(son, s + '#' + ms + '#' + ilk); else setTimeout(yokla, 50); }
+  yokla(); return ilk; }</script>`;
 const PAGES = {
   "/": `<!DOCTYPE html><title>Test DVR</title><h1>Test DVR</h1>${report("ana", "return document.documentMode + '|' + navigator.userAgent;")}`,
   "/kim": `<!DOCTYPE html><title>Kim</title>${report("kim", "return location.hostname + '|' + document.documentMode;")}`,
   "/activex": `<title>ActiveX</title><object id="cam" classid="clsid:${CLSID}" width="400" height="200"></object>
-    ${report("activex", "var c = document.getElementById('cam'); return c.Login('kanal1') + '|' + c.Bits;")}`,
+    ${report("activex", "return dene('activexson');")}${RETRY}`,
   "/activex64": `<title>ActiveX 64</title><object id="cam" classid="clsid:7A0C1D52-6A53-4E0B-9C5E-2F6C1B7E6411" width="400" height="200"></object>
-    ${report("activex64", "var c = document.getElementById('cam'); return c.Login('kanal1') + '|' + c.Bits;")}`,
+    ${report("activex64", "return dene('activex64son');")}${RETRY}`,
   "/eksik": `<title>Giriş</title><object classid="clsid:11111111-2222-3333-4444-555555555555" width="10" height="10"></object>
     <p>Please install IE ActiveX: IE_Plugins.exe from CD or download from internet</p>`,
   "/eksik-frame": `<title>Giriş</title><iframe src="/uyari" width="500"></iframe>`,
