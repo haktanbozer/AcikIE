@@ -28,7 +28,7 @@ const report = (name, js) => `<script>
 // Eklentiyi hazır olana kadar yoklar; onload anındaki durumu ve hazır olma süresini ayrıca bildirir.
 const RETRY = `<script>function dene(son) {
   var c = document.getElementById('cam'), t = new Date().getTime(), ilk = '';
-  function bir() { try { return c.Login('kanal1') + '|' + c.Bits; } catch (e) { return 'HATA ' + e.message + ' rs=' + c.readyState; } }
+  function bir() { var ad = 'Login'; try { var a = c.Login('kanal1'); ad = 'Bits'; return a + '|' + c.Bits; } catch (e) { return 'HATA ' + ad + ': ' + e.message + ' rs=' + c.readyState; } }
   function yokla() { var s = bir(); if (!ilk) ilk = s; var ms = new Date().getTime() - t;
     if (s.indexOf('HATA') < 0 || ms > 5000) yaz(son, s + '#' + ms + '#' + ilk); else setTimeout(yokla, 50); }
   yokla(); return ilk; }</script>`;
@@ -43,6 +43,7 @@ const PAGES = {
     <p>Please install IE ActiveX: IE_Plugins.exe from CD or download from internet</p>`,
   "/eksik-frame": `<title>Giriş</title><iframe src="/uyari" width="500"></iframe>`,
   "/uyari": `<p>Please install IE ActiveX: IE_Plugins.exe from CD or download from internet</p>`,
+  "/uyarikutusu": `<title>Uyarı</title><script>window.onload = function () { setTimeout(function () { alert("dikkat"); }, 100); };</script>`,
   "/bos": `<title>Boş</title><body></body>`,
   "/popup": `<title>Popup açan</title>${report("popup", "var w = window.open('/pencere', 'kayit', 'width=400,height=300'); return w ? 'acildi' : 'yok';")}
     <script>function geri(x) { yaz('opener', x); }</script>`,

@@ -116,12 +116,15 @@ namespace AcikIE
             browser = new IeBrowser(policy);
             browser.SetZoom(zoom);
             browser.DocumentTitleChanged += (s, e) => channel.Send("title", "text", browser.DocumentTitle);
-            browser.Navigated += (s, e) => SendState();
+            browser.Navigated += (s, e) =>
+            {
+                SendState();
+                RestartHealth();
+            };
             browser.DocumentCompleted += (s, e) =>
             {
                 SendState();
-                healthTimer.Stop();
-                healthTimer.Start();
+                RestartHealth();
             };
             browser.CanGoBackChanged += (s, e) => SendState();
             browser.CanGoForwardChanged += (s, e) => SendState();
@@ -163,7 +166,13 @@ namespace AcikIE
                 return;
             }
             Log.Info("git", new Uri(url).Host);
-            browser.Navigate(url);
+            try { browser.Navigate(url); }
+            catch (System.Runtime.InteropServices.COMException ex)
+            {
+                const int Busy = unchecked((int)0x800700AA); // IE'nin bir uyarı penceresi açık.
+                if (ex.ErrorCode != Busy) throw;
+                channel.Send("error", "message", "IE bir uyarı penceresi gösteriyor. Önce onu kapatıp yeniden deneyin.");
+            }
         }
 
         private void SendBlocked(string url, bool content)
@@ -176,6 +185,16 @@ namespace AcikIE
             // Klavye tarayıcıya geçsin; yoksa yeni sekmede yazılanlar IE alanına giderdi.
             NativeMethods.SetForegroundWindow(tracker.Window);
             channel.Send("shortcut", "name", name);
+        }
+
+        /// <summary>
+        /// Yalnızca sayfanın tamamlanmasına bağlanmaz: eklenti açılamayınca IE'nin gösterdiği uyarı penceresi,
+        /// kapatılana kadar sayfayı "tamamlanmadı" durumunda bekletir; yardım tam o sırada gerekir.
+        /// </summary>
+        private void RestartHealth()
+        {
+            healthTimer.Stop();
+            healthTimer.Start();
         }
 
         private void ReportHealth()

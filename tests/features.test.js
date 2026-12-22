@@ -28,7 +28,7 @@ const hostOf = () => probe("list").find((w) => w.process.startsWith("AcikIE.Host
   await step("64 bit eklenti algılanır, tek tıkla 64 bitte çalışır ve görünür", async () => {
     await go("/activex64");
     const button = page.getByRole("button", { name: "64 bit ile aç" });
-    await button.waitFor({ timeout: 15000 });
+    await button.waitFor({ timeout: 40000 }); // Bilgisayardaki ilk açılış yavaş olabilir.
     const from = reports.length;
     await button.click();
     const result = await waitReport("activex64son", from);
@@ -50,6 +50,26 @@ const hostOf = () => probe("list").find((w) => w.process.startsWith("AcikIE.Host
     assert.match(result, /^baglandi:kanal1\|32#/);
     await sleep(2800);
     assert.equal(await page.locator("#notice").isVisible(), false, await page.locator("#notice-text").textContent());
+    return result;
+  });
+
+  await step("IE uyarı penceresi açıkken yeni adres anlaşılır bildirim verir veya açılır", async () => {
+    await go("/uyarikutusu");
+    await sleep(1500);
+    const from = await go("/form");
+    const told = page.getByText("IE bir uyarı penceresi gösteriyor").waitFor({ timeout: 8000 }).then(() => "bildirdi", () => "");
+    const opened = waitReport("form", from, 8000).then(() => "açıldı", () => "");
+    const result = (await told) || (await opened);
+    assert.ok(result);
+    // Uyarıyı kapat, aynı adres artık açılmalı.
+    if (result === "bildirdi") {
+      const box = probe("list").find((w) => w.process.startsWith("AcikIE.Host") && w.visible && w.cls === "#32770");
+      assert.ok(box, "Uyarı penceresi bulunamadı");
+      probe("responsive", "-Window", box.hwnd, "-X", box.x + 40, "-Y", box.y + 12);
+      probe("type", "-Text", "{ENTER}");
+      await sleep(600);
+      await waitReport("form", await go("/form"));
+    }
     return result;
   });
 

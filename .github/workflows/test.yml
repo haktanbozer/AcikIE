@@ -71,6 +71,13 @@ jobs:
             & "$env:WINDIR\Microsoft.NET\$framework\v4.0.30319\RegAsm.exe" /nologo /codebase "tests\activex\bin\$bits\AcikIE.TestControl$bits.dll"
             if ($LASTEXITCODE) { exit 1 }
           }
+      - name: Test denetimini AcikIE olmadan çağır
+        if: matrix.test == 'features'
+        shell: powershell
+        run: |
+          Set-Content -Encoding ascii t.js 'var n=WScript.Arguments(0);try{var c=new ActiveXObject(n);}catch(e){WScript.Echo(n+" olusmadi "+e.message);WScript.Quit(0);} try{WScript.Echo(n+" Login "+c.Login("x"));}catch(e){WScript.Echo(n+" Login HATA "+e.message);} try{WScript.Echo(n+" Bits "+c.Bits);}catch(e){WScript.Echo(n+" Bits HATA "+e.message);}'
+          & $env:WINDIR\SysWOW64\cscript.exe //nologo t.js AcikIE.TestCamera
+          & $env:WINDIR\System32\cscript.exe //nologo t.js AcikIE.TestCamera64
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - name: Brave'i kur
