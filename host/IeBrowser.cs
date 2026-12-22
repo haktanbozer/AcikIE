@@ -34,7 +34,7 @@ namespace AcikIE
             this.policy = policy;
             Dock = DockStyle.Fill;
             // Silent=true, betik hatalarının yanında oturum açma ve ActiveX kurulum
-            // pencerelerini de gizler; betik hatalarını yalnızca Site.Exec susturur.
+            // pencerelerini de gizler; betik hatalarını yalnızca DocHost.Exec susturur.
             ScriptErrorsSuppressed = false;
             AllowWebBrowserDrop = false;
             WebBrowserShortcutsEnabled = true;
@@ -110,14 +110,14 @@ namespace AcikIE
 
         protected override WebBrowserSiteBase CreateWebBrowserSiteBase()
         {
-            return new Site(this);
+            return new DocHost(this);
         }
 
         /// <summary>
         /// MSHTML betik hatası penceresini açmadan önce buraya sorar. Eski cihaz sayfalarında hata
         /// yaygındır ve pencere, kapatılana kadar sayfayı kilitler.
         /// </summary>
-        private sealed class Site : WebBrowserSite, IOleCommandTarget
+        private sealed class DocHost : WebBrowserSite, IOleCommandTarget
         {
             private const uint OLECMDID_SHOWSCRIPTERROR = 40;
             private const int S_OK = 0;
@@ -125,7 +125,7 @@ namespace AcikIE
             private const int OLECMDERR_E_UNKNOWNGROUP = unchecked((int)0x80040104);
             private static readonly Guid DocHostCommands = new Guid("F38BC242-B950-11D1-8918-00C04FC2C836");
 
-            public Site(WebBrowser host) : base(host) { }
+            public DocHost(WebBrowser host) : base(host) { }
 
             public int QueryStatus(IntPtr group, uint count, IntPtr commands, IntPtr text)
             {
