@@ -272,6 +272,10 @@ async function showHealth(message) {
   if (message.otherBits && !message.missing) {
     showNotice(`Bu sayfanın eklentisi ${message.otherBits} bit olarak kurulu.`, "plugin", [
       [`${message.otherBits} bit ile aç`, () => change({ bits: message.otherBits })]]);
+  } else if (site.bits === 64 && (message.missing || message.asks || message.blank || message.errors > 0)) {
+    // Kamera eklentilerinin neredeyse hepsi 32 bit; 64 bitte sorun varsa önce onu dene.
+    showNotice("Sayfa 64 bitte düzgün açılmadı. Çoğu kameranın eklentisi 32 bittir.", "plugin", [
+      ["32 bit ile aç", () => change({ bits: 32 })]]);
   } else if ((message.missing || message.asks) && !site.quiet.includes("plugin")) {
     showNotice(message.missing ? "Bu sayfanın kamera eklentisi (ActiveX) bilgisayarda kurulu değil."
       : `Sayfa eklenti kurulmasını istiyor: ${message.file}`, "plugin", [

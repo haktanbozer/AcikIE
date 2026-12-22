@@ -44,6 +44,11 @@ const PAGES = {
   "/eksik-frame": `<title>Giriş</title><iframe src="/uyari" width="500"></iframe>`,
   "/uyari": `<p>Please install IE ActiveX: IE_Plugins.exe from CD or download from internet</p>`,
   "/uyarikutusu": `<title>Uyarı</title><script>window.onload = function () { setTimeout(function () { alert("dikkat"); }, 100); };</script>`,
+  "/betikle": `<title>Betikle</title><body><p>Kamera</p><div id="k"></div><script>
+    var k = document.getElementById('k');
+    k.innerHTML = '<object id="cam" classid="clsid:${CLSID}" width="400" height="200"></object>';
+    window.onload = function () { try { yaz('betikle', document.getElementById('cam').Login('x')); } catch (e) { k.innerHTML = ''; } };
+  </script>${"<script>function yaz(ad, veri) { new Image().src = '/rapor?ad=' + ad + '&veri=' + veri + '&t=' + (new Date()).getTime(); }</script>"}`,
   "/bos": `<title>Boş</title><body></body>`,
   "/popup": `<title>Popup açan</title>${report("popup", "var w = window.open('/pencere', 'kayit', 'width=400,height=300'); return w ? 'acildi' : 'yok';")}
     <script>function geri(x) { yaz('opener', x); }</script>`,

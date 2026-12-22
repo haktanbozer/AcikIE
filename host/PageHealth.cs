@@ -13,9 +13,10 @@ namespace AcikIE
     internal sealed class PageHealth
     {
         private const int MaxText = 20000;
+        private const int MaxScript = 200000;
         private const int MaxDocuments = 20;
         private static readonly Regex ClassId = new Regex(
-            @"classid\s*=\s*[""']?\s*clsid:\s*\{?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})", RegexOptions.IgnoreCase);
+            @"classid\s*=\s*\\?[""']?\s*clsid:\s*\{?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})", RegexOptions.IgnoreCase);
         private static readonly Regex Installer = new Regex(@"[\w.\-]{1,60}\.(?:exe|cab|msi)\b", RegexOptions.IgnoreCase);
         private static readonly Regex AsksInstall = new Regex(
             @"(install|download|kur|yükle|indir|安装|下载)", RegexOptions.IgnoreCase);
@@ -48,7 +49,16 @@ namespace AcikIE
             {
                 Blank = false;
                 var match = ClassId.Match(element.OuterHtml ?? "");
-                if (match.Success) CheckControl(match.Groups[1].Value);
+                if (match.Success) CheckControl(match.Groups[1].Value, true);
+            }
+
+            // Birçok DVR sayfası denetimi betikle yazar, açılamazsa kaldırır. Betikte adı geçen denetim
+            // yalnızca diğer bit sürümünde kuruluysa bu güçlü bir ipucudur; kurulu değilse bir şey söylemez.
+            foreach (HtmlElement script in document.GetElementsByTagName("script"))
+            {
+                var code = script.OuterHtml ?? "";
+                if (code.Length > MaxScript) code = code.Substring(0, MaxScript);
+                foreach (Match match in ClassId.Matches(code)) CheckControl(match.Groups[1].Value, false);
             }
 
             var text = document.Body.InnerText ?? "";
@@ -85,13 +95,13 @@ namespace AcikIE
             }
         }
 
-        private void CheckControl(string clsid)
+        private void CheckControl(string clsid, bool onPage)
         {
             var own = Environment.Is64BitProcess ? RegistryView.Registry64 : RegistryView.Registry32;
             var other = Environment.Is64BitProcess ? RegistryView.Registry32 : RegistryView.Registry64;
             if (IsRegistered(clsid, own)) return;
             if (Environment.Is64BitOperatingSystem && IsRegistered(clsid, other)) OtherBits = Environment.Is64BitProcess ? 32 : 64;
-            else Missing = true;
+            else if (onPage) Missing = true;
         }
 
         private static bool IsRegistered(string clsid, RegistryView view)

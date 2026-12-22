@@ -1,7 +1,7 @@
 # AcikIE
 
 Internet Explorer ve ActiveX isteyen eski sayfaları (DVR/NVR, IP kamera, kurumsal paneller) Chrome, Edge veya
-Brave sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.4.**
+Brave sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.4.1.**
 
 ## Kurulum
 

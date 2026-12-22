@@ -54,6 +54,26 @@ const hostOf = () => probe("list").find((w) => w.process.startsWith("AcikIE.Host
     return result;
   });
 
+  await step("64 bitte betikle yazılıp kaldırılan 32 bit eklenti de tanınır", async () => {
+    await page.selectOption("#bits", "64");
+    await sleep(1500);
+    await go("/betikle");
+    await page.getByText("eklentisi 32 bit olarak kurulu").waitFor({ timeout: 15000 });
+    const from = reports.length;
+    await page.getByRole("button", { name: "32 bit ile aç" }).click();
+    assert.equal(await waitReport("betikle", from), "baglandi:x");
+  });
+
+  await step("64 bitte bozuk sayfada önce 32 bit önerilir", async () => {
+    await page.selectOption("#bits", "64");
+    await sleep(1500);
+    await go("/betikhatasi");
+    await page.getByRole("button", { name: "32 bit ile aç" }).click({ timeout: 15000 });
+    await page.getByRole("button", { name: "IE 9 ile dene" }).waitFor({ timeout: 15000 });
+    await reset();
+    await waitReport("form", await go("/form"));
+  });
+
   await step("IE uyarı penceresi açıkken yeni adres anlaşılır bildirim verir veya açılır", async () => {
     await go("/uyarikutusu");
     await sleep(1500);
