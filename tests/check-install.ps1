@@ -2,7 +2,7 @@
 param([Parameter(Mandatory)][ValidateSet('installed','removed')][string]$Expect)
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path ${env:ProgramFiles(x86)} 'AcikIE'
-$keys = 'Google\Chrome', 'Microsoft\Edge' | ForEach-Object { "HKLM:\SOFTWARE\$_\NativeMessagingHosts\com.acikie.host" }
+$keys = 'Google\Chrome', 'Microsoft\Edge' | ForEach-Object { "HKLM:\SOFTWARE\$_\NativeMessagingHosts\com.acikie.host"; "HKLM:\SOFTWARE\$_\NativeMessagingHosts\com.acikie.host64" }
 $bad = @()
 if ($Expect -eq 'installed') {
     foreach ($key in $keys) {

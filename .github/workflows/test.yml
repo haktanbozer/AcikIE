@@ -31,6 +31,8 @@ jobs:
           - { name: Kurulum ve IE (Windows), test: windows }
           - { name: Kararlılık (Windows), test: stability }
           - { name: Derin denetim (Windows), test: deep }
+          - { name: Yeni özellikler (Windows), test: features }
+          - { name: Brave - yeni özellikler, test: features, browser: brave }
           - { name: Brave - kurulum ve IE, test: windows, browser: brave }
           - { name: Brave - kararlılık, test: stability, browser: brave }
           - { name: Brave - derin denetim, test: deep, browser: brave }
@@ -62,10 +64,13 @@ jobs:
       - name: Test ActiveX denetimini kaydet
         shell: powershell
         run: |
-          dotnet build tests/activex/TestControl.csproj -c Release --nologo
-          if ($LASTEXITCODE) { exit 1 }
-          & "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\RegAsm.exe" /nologo /codebase tests\activex\bin\Release\net48\AcikIE.TestControl.dll
-          if ($LASTEXITCODE) { exit 1 }
+          foreach ($bits in 32, 64) {
+            dotnet build tests/activex/TestControl.csproj -c Release -p:Bits=$bits --nologo
+            if ($LASTEXITCODE) { exit 1 }
+            $framework = if ($bits -eq 64) { 'Framework64' } else { 'Framework' }
+            & "$env:WINDIR\Microsoft.NET\$framework\v4.0.30319\RegAsm.exe" /nologo /codebase "tests\activex\bin\$bits\AcikIE.TestControl$bits.dll"
+            if ($LASTEXITCODE) { exit 1 }
+          }
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - name: Brave'i kur
@@ -132,10 +137,13 @@ jobs:
       - name: Test ActiveX denetimini kaydet
         shell: powershell
         run: |
-          dotnet build tests/activex/TestControl.csproj -c Release --nologo
-          if ($LASTEXITCODE) { exit 1 }
-          & "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\RegAsm.exe" /nologo /codebase tests\activex\bin\Release\net48\AcikIE.TestControl.dll
-          if ($LASTEXITCODE) { exit 1 }
+          foreach ($bits in 32, 64) {
+            dotnet build tests/activex/TestControl.csproj -c Release -p:Bits=$bits --nologo
+            if ($LASTEXITCODE) { exit 1 }
+            $framework = if ($bits -eq 64) { 'Framework64' } else { 'Framework' }
+            & "$env:WINDIR\Microsoft.NET\$framework\v4.0.30319\RegAsm.exe" /nologo /codebase "tests\activex\bin\$bits\AcikIE.TestControl$bits.dll"
+            if ($LASTEXITCODE) { exit 1 }
+          }
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - name: Brave'i kur

@@ -9,7 +9,17 @@ using System.Windows.Forms;
 
 namespace AcikIE.TestControl
 {
-    [ComVisible(true), Guid("7A0C1D52-6A53-4E0B-9C5E-2F6C1B7E4D10"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    internal static class Ids
+    {
+        // Yalnızca kendi bit sürümünde kayıtlı iki ayrı denetim.
+#if X64
+        public const string Interface = "7A0C1D52-6A53-4E0B-9C5E-2F6C1B7E6410", Class = "7A0C1D52-6A53-4E0B-9C5E-2F6C1B7E6411", Name = "AcikIE.TestCamera64";
+#else
+        public const string Interface = "7A0C1D52-6A53-4E0B-9C5E-2F6C1B7E4D10", Class = "7A0C1D52-6A53-4E0B-9C5E-2F6C1B7E4D11", Name = "AcikIE.TestCamera";
+#endif
+    }
+
+    [ComVisible(true), Guid(Ids.Interface), InterfaceType(ComInterfaceType.InterfaceIsDual)]
     public interface ICamera
     {
         [DispId(1)] string Login(string device);
@@ -20,7 +30,7 @@ namespace AcikIE.TestControl
     }
 
     /// <summary>Kamera eklentisi yerine geçen, 32 bit görsel test denetimi (kırmızı alan).</summary>
-    [ComVisible(true), Guid("7A0C1D52-6A53-4E0B-9C5E-2F6C1B7E4D11"), ProgId("AcikIE.TestCamera"),
+    [ComVisible(true), Guid(Ids.Class), ProgId(Ids.Name),
      ClassInterface(ClassInterfaceType.None), ComDefaultInterface(typeof(ICamera))]
     public class Camera : UserControl, ICamera, IObjectSafety
     {

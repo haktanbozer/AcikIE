@@ -1,7 +1,7 @@
 # AcikIE
 
 Internet Explorer ve ActiveX isteyen eski sayfaları (DVR/NVR, IP kamera, kurumsal paneller) Chrome, Edge veya
-Brave sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.3 prototip.**
+Brave sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.4.**
 
 ## Kurulum
 
@@ -19,10 +19,18 @@ Eklenti Web Store'da yayımlanınca 3. adım kalkacak. Kaldırmak için `uninsta
 
 ## Kullanım
 
-- Cihazın sayfasındayken **AcikIE simgesine** tıklayın veya bir bağlantıya sağ tıklayıp **Bağlantıyı IE ile aç** deyin.
-- İlk açılışta site için onay istenir. Onaylar **Siteler** düğmesinden yönetilir.
+- Cihazın sayfasındayken **AcikIE simgesine** tıklayıp **Bu sayfayı IE ile aç** deyin veya bir bağlantıya sağ tıklayın.
+- İlk açılışta cihaz için onay istenir. Onayladığınız cihazın adresine sonraki gidişlerinizde sayfa **kendiliğinden**
+  AcikIE'de açılır. Bunu cihaz başına kapatabilirsiniz.
+- Simgeye tıklayınca **cihaz listeniz** çıkar. İsim vermek ve ayarlar için **Cihazlar** düğmesini kullanın.
+- **⛶** veya F11 tam ekran yapar. Çıkmak için Esc'e basın ya da fareyi ekranın en üstüne götürün.
+- Görüntü odaktayken Ctrl+T, Ctrl+W, Ctrl+N, Ctrl+L, Ctrl+Tab, Ctrl+1–9 ve F11 tarayıcıda çalışır.
 - Sayfa bozuk görünürse üst çubuktan başka bir **IE sürümü** seçin; seçim o site için hatırlanır.
 - Cihaz ActiveX eklentisi isterse, üreticinin verdiği kurulum dosyasını (`.exe`) yönetici olarak kurup sayfayı yenileyin.
+  Üst çubuktaki **?** adımları gösterir. Eklenti 64 bit ise **64 bit** seçin.
+
+Çalıştığı bildirilen cihazlar: [CIHAZLAR.md](CIHAZLAR.md). Sizinkini de
+[bildirebilirsiniz](https://github.com/haktanbozer/AcikIE/issues/new?template=cihaz.yml).
 
 ## Nasıl çalışır
 
@@ -30,7 +38,7 @@ Eklenti Web Store'da yayımlanınca 3. adım kalkacak. Kaldırmak için `uninsta
 Chrome sekmesi (extension/viewer.html)
    │  Native Messaging: adres, alanın konumu, görünürlük
    ▼
-AcikIE.Host.exe  (her sekme için ayrı, 32 bit işlem)
+AcikIE.Host.exe / AcikIE.Host64.exe  (her sekme için ayrı işlem; varsayılan 32 bit)
    └─ MSHTML (IE motoru) penceresi, sekmedeki boş alanın tam üstünde durur
 ```
 
@@ -49,6 +57,8 @@ ActiveX, oturum açan kullanıcının yetkisiyle program çalıştırabilir. Bu 
   çalıştırılmaz. Onaylı bir sayfanın onaysız sunucudan aldığı betikler de engellenir ve onayınız istenir; resimler
   yüklenir.
 - Yardımcı programı yalnızca bu eklentinin kimliği çağırabilir.
+- Otomatik açma için eklenti, sekmelerin gittiği adresleri yerel olarak denetler (`webNavigation` izni). Hiçbir adres
+  saklanmaz veya gönderilmez; yalnızca cihaz listenizdekiler tanınır.
 - Genel IE güvenlik ayarları değiştirilmez. IE'de açık olup bu denetimde varsayılan olarak kapalı duran korumalar
   yalnızca bu program için açılır.
 
@@ -56,8 +66,7 @@ Bilmediğiniz siteleri onaylamayın ve cihazlarınızı internete doğrudan açm
 
 ## Bilinen kısıtlar
 
-- Yalnızca 32 bit ActiveX eklentileri çalışır.
-- Klavye odağı IE alanındayken Ctrl+T gibi Chrome kısayolları çalışmaz.
+- Kendi iş parçacığında çalışan bazı kamera eklentileri odaktayken kısayollar çalışmayabilir.
 - Chrome'un bazı menü ve bildirimleri IE alanının altında kalabilir.
 - Pencere hızlı taşınırken IE alanı kısa bir gecikmeyle takip edebilir.
 

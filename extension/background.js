@@ -1,4 +1,4 @@
-import { isWebUrl, viewerUrl } from "./sites.js";
+import { getSites, isWebUrl, viewerUrl } from "./sites.js";
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
@@ -17,9 +17,33 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
-chrome.action.onClicked.addListener((tab) => {
-  const viewer = chrome.runtime.getURL("viewer.html");
-  if (tab.url?.startsWith(viewer)) return; // Zaten IE sekmesindeyiz.
-  if (isWebUrl(tab.url)) chrome.tabs.update(tab.id, { url: viewerUrl(tab.url) });
-  else chrome.tabs.create({ url: viewer }); // Yeni sekme vb.: boş adres çubuğuyla aç.
+// --- Otomatik açma ---
+// "Normal sekmede aç" denen sekmeler o siteden ayrılana kadar yönlendirilmez: { "bypass-<sekme>": sunucu }
+
+const bypassKey = (tabId) => `bypass-${tabId}`;
+
+chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
+  if (details.frameId !== 0 || (details.documentLifecycle ?? "active") !== "active" || !isWebUrl(details.url)) return;
+  const { hostname } = new URL(details.url);
+  const key = bypassKey(details.tabId);
+  const bypass = (await chrome.storage.session.get(key))[key];
+  if (bypass === hostname) return;
+  if (bypass) await chrome.storage.session.remove(key);
+  const sites = await getSites();
+  if (Object.hasOwn(sites, hostname) && sites[hostname].auto) {
+    chrome.tabs.update(details.tabId, { url: viewerUrl(details.url) }).catch(() => {}); // Sekme kapanmış olabilir.
+  }
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(bypassKey(tabId)));
+
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message.type !== "open-normal" || !isWebUrl(message.url)) return false;
+  (async () => {
+    const tab = await chrome.tabs.create({ url: "about:blank", index: sender.tab ? sender.tab.index + 1 : undefined });
+    await chrome.storage.session.set({ [bypassKey(tab.id)]: new URL(message.url).hostname });
+    await chrome.tabs.update(tab.id, { url: message.url });
+    reply(true);
+  })();
+  return true; // Yanıt sonra gelecek.
 });

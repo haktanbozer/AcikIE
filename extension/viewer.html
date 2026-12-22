@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="viewer">
-  <header>
+  <header id="header">
     <form id="bar">
       <button type="button" id="back" title="Geri" aria-label="Geri" disabled>←</button>
       <button type="button" id="forward" title="İleri" aria-label="İleri" disabled>→</button>
@@ -16,14 +16,29 @@
       <input id="address" type="text" spellcheck="false" autocomplete="off" aria-label="Adres"
              placeholder="Cihaz adresi, ör. 192.168.1.108">
       <select id="mode" title="IE sürümü" aria-label="IE sürümü"></select>
+      <select id="bits" title="ActiveX türü (çoğu kamera 32 bit)" aria-label="ActiveX türü"></select>
+      <button type="button" id="fullscreen" title="Tam ekran (F11)" aria-label="Tam ekran">⛶</button>
+      <button type="button" id="help-toggle" title="Görüntü gelmiyor mu?" aria-label="Yardım">?</button>
       <button type="button" id="chrome" title="Bu adresi IE olmadan aç">Normal sekmede aç</button>
-      <button type="button" id="options" title="Onaylı siteler">Siteler</button>
+      <button type="button" id="options" title="Cihaz listesi ve ayarlar">Cihazlar</button>
     </form>
     <div id="notice" role="alert" hidden>
       <span id="notice-text"></span>
-      <button type="button" id="notice-allow">Onayla ve aç</button>
+      <span id="notice-actions"></span>
       <button type="button" id="notice-close">Kapat</button>
     </div>
+    <section id="help" aria-label="Yardım" hidden>
+      <h2>Görüntü gelmiyor mu?</h2>
+      <ol>
+        <li>Cihazın istediği eklentiyi (<b id="help-file">ör. IE_Plugins.exe</b>) edinin: cihazın kendi sayfası, cihazla
+          gelen CD veya üreticinin resmi destek sayfası. <b>Arama sonucunda çıkan başka sitelerden indirmeyin.</b>
+          <button type="button" id="help-download">Cihazdan indirmeyi dene</button></li>
+        <li>İnen dosyaya sağ tıklayıp <b>Yönetici olarak çalıştır</b> deyin, sonra bu sayfayı yenileyin (↻).</li>
+        <li>Yine olmuyorsa üstteki <b>IE sürümünü</b> 9, 8, 7 olarak, ardından <b>64 bit</b> seçeneğini deneyin.</li>
+      </ol>
+      <p>Çalıştı mı? <a id="help-report" href="https://github.com/haktanbozer/AcikIE/issues/new?template=cihaz.yml" target="_blank" rel="noopener">Cihazınızın modelini bildirin</a>, başkalarının da işine
+        yarasın. <button type="button" id="help-close">Yardımı kapat</button></p>
+    </section>
   </header>
   <main id="stage">
     <section id="panel" hidden>

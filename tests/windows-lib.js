@@ -30,6 +30,13 @@ const PAGES = {
   "/kim": `<!DOCTYPE html><title>Kim</title>${report("kim", "return location.hostname + '|' + document.documentMode;")}`,
   "/activex": `<title>ActiveX</title><object id="cam" classid="clsid:${CLSID}" width="400" height="200"></object>
     ${report("activex", "var c = document.getElementById('cam'); return c.Login('kanal1') + '|' + c.Bits;")}`,
+  "/activex64": `<title>ActiveX 64</title><object id="cam" classid="clsid:7A0C1D52-6A53-4E0B-9C5E-2F6C1B7E6411" width="400" height="200"></object>
+    ${report("activex64", "var c = document.getElementById('cam'); return c.Login('kanal1') + '|' + c.Bits;")}`,
+  "/eksik": `<title>Giriş</title><object classid="clsid:11111111-2222-3333-4444-555555555555" width="10" height="10"></object>
+    <p>Please install IE ActiveX: IE_Plugins.exe from CD or download from internet</p>`,
+  "/eksik-frame": `<title>Giriş</title><iframe src="/uyari" width="500"></iframe>`,
+  "/uyari": `<p>Please install IE ActiveX: IE_Plugins.exe from CD or download from internet</p>`,
+  "/bos": `<title>Boş</title><body></body>`,
   "/popup": `<title>Popup açan</title>${report("popup", "var w = window.open('/pencere', 'kayit', 'width=400,height=300'); return w ? 'acildi' : 'yok';")}
     <script>function geri(x) { yaz('opener', x); }</script>`,
   "/pencere": `<title>Kayıt izleme</title><script>window.onload = function () { window.opener.geri('merhaba'); setTimeout(function () { window.close(); }, 6000); };</script>`,
@@ -91,7 +98,7 @@ async function waitReport(ad, from = 0, ms = 20000) {
   assert.fail(`'${ad}' raporu gelmedi. Gelenler: ${JSON.stringify(reports.slice(from))}`);
 }
 
-const hostWindow = (list) => list.find((w) => w.process === "AcikIE.Host" && w.title === "AcikIE" && w.w > 100);
+const hostWindow = (list) => list.find((w) => w.process.startsWith("AcikIE.Host") && w.title === "AcikIE" && w.w > 100);
 
 /**
  * IE penceresi, eklentinin ayırdığı alanla çakışıyor ve Chrome'un üstünde mi? Yer, Chrome penceresinin

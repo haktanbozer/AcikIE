@@ -29,6 +29,8 @@ namespace AcikIE
         /// <summary>Adres ve sayfanın içeriği mi (çerçeve, betik) yoksa ana gezinme mi olduğu.</summary>
         public event Action<string, bool> Blocked;
         public event Action CloseRequested;
+        /// <summary>Son ana gezinmeden beri görülen betik hatası sayısı.</summary>
+        public int ScriptErrors { get; private set; }
 
         public IeBrowser(SitePolicy policy)
         {
@@ -152,9 +154,14 @@ namespace AcikIE
             private const int OLECMDERR_E_UNKNOWNGROUP = unchecked((int)0x80040104);
             private static readonly Guid DocHostCommands = new Guid("F38BC242-B950-11D1-8918-00C04FC2C836");
 
+            private readonly IeBrowser owner;
             private readonly SecurityManager security;
 
-            public DocHost(IeBrowser host) : base(host) { security = new SecurityManager(host.policy, host.OnActionDenied); }
+            public DocHost(IeBrowser host) : base(host)
+            {
+                owner = host;
+                security = new SecurityManager(host.policy, host.OnActionDenied);
+            }
 
             public int QueryService(ref Guid service, ref Guid riid, out IntPtr result)
             {
@@ -175,6 +182,7 @@ namespace AcikIE
                 if (group == IntPtr.Zero) return OLECMDERR_E_NOTSUPPORTED;
                 if ((Guid)Marshal.PtrToStructure(group, typeof(Guid)) != DocHostCommands) return OLECMDERR_E_UNKNOWNGROUP;
                 if (id != OLECMDID_SHOWSCRIPTERROR) return OLECMDERR_E_NOTSUPPORTED;
+                owner.ScriptErrors++;
                 // true: sayfadaki diğer betikler çalışmaya devam etsin.
                 if (output != IntPtr.Zero) Marshal.GetNativeVariantForObject(true, output);
                 return S_OK;
@@ -238,9 +246,14 @@ namespace AcikIE
                 ref object postData, ref object headers, ref bool cancel)
             {
                 var address = url as string;
-                if (owner.policy.IsAllowed(address)) return;
+                var top = ReferenceEquals(pDisp, owner.ActiveXInstance);
+                if (owner.policy.IsAllowed(address))
+                {
+                    if (top) owner.ScriptErrors = 0;
+                    return;
+                }
                 cancel = true;
-                owner.RaiseBlocked(address, !ReferenceEquals(pDisp, owner.ActiveXInstance));
+                owner.RaiseBlocked(address, !top);
             }
 
             public void WindowClosing(bool isChildWindow, ref bool cancel)

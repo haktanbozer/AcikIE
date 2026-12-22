@@ -1,0 +1,54 @@
+name: Cihaz bildirimi
+description: AcikIE ile çalışan (veya çalışmayan) cihazınızı bildirin
+title: "[Cihaz] marka ve model"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bu kayıt **herkese açıktır**. IP adresi, seri numarası, kullanıcı adı veya parola yazmayın; ekran görüntülerinde bunları kapatın.
+  - type: input
+    id: model
+    attributes:
+      label: Marka ve model
+    validations:
+      required: true
+  - type: dropdown
+    id: sonuc
+    attributes:
+      label: Sonuç
+      options: [Çalışıyor, Kısmen çalışıyor, Çalışmıyor]
+    validations:
+      required: true
+  - type: checkboxes
+    id: calisan
+    attributes:
+      label: Neler çalışıyor?
+      options:
+        - label: Canlı görüntü
+        - label: Kayıt izleme
+        - label: Kayıt indirme
+        - label: Ayarlar
+  - type: input
+    id: ie-surumu
+    attributes:
+      label: IE sürümü
+      placeholder: IE 11
+  - type: input
+    id: bit
+    attributes:
+      label: ActiveX türü
+      placeholder: 32 bit
+  - type: input
+    id: surum
+    attributes:
+      label: AcikIE sürümü
+  - type: input
+    id: ortam
+    attributes:
+      label: Tarayıcı ve Windows sürümü
+      placeholder: Brave, Windows 11
+  - type: textarea
+    id: notlar
+    attributes:
+      label: Notlar
+      description: Hangi eklenti kuruldu, nereden alındı, özel bir ayar gerekti mi?

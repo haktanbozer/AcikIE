@@ -2,17 +2,25 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <title>AcikIE - Onaylı siteler</title>
+  <title>AcikIE - Cihazlar</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="options">
-  <h1>Onaylı siteler</h1>
-  <p>Bu adresler IE motoru ve ActiveX ile açılabilir. Kaldırdığınız site bir sonraki açılışta yeniden onay ister.</p>
+  <h1>Cihazlar</h1>
+  <p>Buradaki adresler IE motoru ve ActiveX ile açılabilir. Yalnızca tanıdığınız cihazları ekleyin.
+    <b>Otomatik</b> açıksa adrese normal sekmede gittiğinizde de AcikIE kullanılır.</p>
+  <form id="add">
+    <input id="add-name" placeholder="İsim, ör. Depo kamerası" aria-label="İsim" maxlength="60">
+    <input id="add-address" placeholder="Adres, ör. 192.168.1.108:8080" aria-label="Adres" required>
+    <button class="primary">Ekle</button>
+    <span id="add-error" role="alert"></span>
+  </form>
   <table>
-    <thead><tr><th>Site</th><th>IE sürümü</th><th></th></tr></thead>
+    <thead><tr><th>İsim</th><th>Adres</th><th>Otomatik</th><th>IE sürümü</th><th>Bit</th><th></th></tr></thead>
     <tbody id="sites"></tbody>
   </table>
-  <p id="empty" hidden>Henüz onaylı site yok.</p>
+  <p id="empty" hidden>Henüz onaylı cihaz yok.</p>
+  <p><a href="https://github.com/haktanbozer/AcikIE/blob/main/CIHAZLAR.md" target="_blank" rel="noopener">Çalıştığı bildirilen cihazlar</a></p>
   <script type="module" src="options.js"></script>
 </body>
 </html>

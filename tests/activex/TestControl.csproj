@@ -1,8 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
-    <PlatformTarget>x86</PlatformTarget>
-    <AssemblyName>AcikIE.TestControl</AssemblyName>
+    <Bits Condition="'$(Bits)' == ''">32</Bits>
+    <PlatformTarget Condition="'$(Bits)' == '32'">x86</PlatformTarget>
+    <PlatformTarget Condition="'$(Bits)' == '64'">x64</PlatformTarget>
+    <DefineConstants Condition="'$(Bits)' == '64'">X64</DefineConstants>
+    <AssemblyName>AcikIE.TestControl$(Bits)</AssemblyName>
+    <OutputPath>bin/$(Bits)/</OutputPath>
+    <IntermediateOutputPath>obj/$(Bits)/</IntermediateOutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>none</DebugType>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>

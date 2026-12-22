@@ -22,6 +22,10 @@ namespace AcikIE
         // Kanca olayı kaçırılırsa (ör. sayfa penceresi geç oluşursa) konumu düzeltir.
         private readonly Timer placeTimer = new Timer { Interval = 200 };
 
+        // Sayfalar eklenti uyarısını çoğunlukla yüklendikten sonra betikle yazar; biraz bekleyip bak.
+        private readonly Timer healthTimer = new Timer { Interval = 2000 };
+        private readonly Shortcuts shortcuts;
+
         private IeBrowser browser;
         private Rectangle bounds;      // Sayfa alanına göre, fiziksel piksel.
         private Size viewport;         // Sayfa alanının tamamı, fiziksel piksel.
@@ -39,6 +43,9 @@ namespace AcikIE
             BackColor = Color.White;
             Text = "AcikIE";
 
+            shortcuts = new Shortcuts(this, OnShortcut);
+            Application.AddMessageFilter(shortcuts);
+            healthTimer.Tick += (s, e) => ReportHealth();
             tracker.Moved += Place;
             placeTimer.Tick += (s, e) => Place();
             placeTimer.Start();
@@ -78,6 +85,7 @@ namespace AcikIE
                     case "back": if (browser != null) browser.GoBack(); break;
                     case "forward": if (browser != null) browser.GoForward(); break;
                     case "refresh": if (browser != null) browser.Refresh(WebBrowserRefreshOption.Completely); break;
+                    case "fullscreen": shortcuts.Fullscreen = Bool(m, "on"); break;
                     case "stop": if (browser != null) browser.Stop(); break;
                     case "rehost": StartRehost(Str(m, "title")); break;
                 }
@@ -109,7 +117,12 @@ namespace AcikIE
             browser.SetZoom(zoom);
             browser.DocumentTitleChanged += (s, e) => channel.Send("title", "text", browser.DocumentTitle);
             browser.Navigated += (s, e) => SendState();
-            browser.DocumentCompleted += (s, e) => SendState();
+            browser.DocumentCompleted += (s, e) =>
+            {
+                SendState();
+                healthTimer.Stop();
+                healthTimer.Start();
+            };
             browser.CanGoBackChanged += (s, e) => SendState();
             browser.CanGoForwardChanged += (s, e) => SendState();
             browser.Blocked += SendBlocked;
@@ -117,8 +130,9 @@ namespace AcikIE
             browser.NewWindowRequested += OnNewWindow;
             Controls.Add(browser);
 
-            Log.Info("open", "IE" + mode + " motor=" + browser.Version);
-            channel.Send("ready", "version", Application.ProductVersion, "engine", browser.Version.ToString());
+            Log.Info("open", "IE" + mode + " " + IntPtr.Size * 8 + " bit motor=" + browser.Version);
+            channel.Send("ready", "version", Application.ProductVersion, "engine", browser.Version.ToString(),
+                "bits", IntPtr.Size * 8);
 
             // Önce boş belge: IE sürümü burada okunur. Yavaş bir cihazı beklerken kilit tutulmaz.
             WebBrowserDocumentCompletedEventHandler first = null;
@@ -155,6 +169,31 @@ namespace AcikIE
         private void SendBlocked(string url, bool content)
         {
             channel.Send("blocked", "url", url, "content", content);
+        }
+
+        private void OnShortcut(string name)
+        {
+            // Klavye tarayıcıya geçsin; yoksa yeni sekmede yazılanlar IE alanına giderdi.
+            NativeMethods.SetForegroundWindow(tracker.Window);
+            channel.Send("shortcut", "name", name);
+        }
+
+        private void ReportHealth()
+        {
+            healthTimer.Stop();
+            if (browser.Url == null || !SitePolicy.IsWebUrl(browser.Url.ToString())) return;
+            try
+            {
+                var health = PageHealth.Inspect(browser.Document);
+                channel.Send("health", "url", browser.Url.ToString(), "errors", browser.ScriptErrors,
+                    "blank", health.Blank, "missing", health.Missing, "otherBits", health.OtherBits,
+                    "asks", health.Asks, "file", health.File, "link", health.Link);
+            }
+            catch (Exception ex)
+            {
+                // Sayfa o anda değişiyorsa okunamaz; yeni sayfa tamamlanınca yeniden bakılır.
+                Log.Info("saglik", ex.GetType().Name);
+            }
         }
 
         private void SendState()
@@ -254,6 +293,8 @@ namespace AcikIE
         {
             if (disposing)
             {
+                Application.RemoveMessageFilter(shortcuts);
+                healthTimer.Dispose();
                 tracker.Dispose();
                 rehostTimer.Dispose();
                 placeTimer.Dispose();

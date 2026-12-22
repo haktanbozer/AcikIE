@@ -8,8 +8,10 @@ Import-Module "$PSScriptRoot\common.psm1" -Force
 Assert-Administrator
 
 Stop-AcikIEHost
-foreach ($key in $RegistryKeys) {
-    if (Test-Path -Path $key) { Remove-Item -Path $key }
+foreach ($root in $RegistryRoots) {
+    foreach ($name in $Hosts.Keys) {
+        if (Test-Path -Path "$root\$name") { Remove-Item -Path "$root\$name" }
+    }
 }
 Remove-AcikIEFiles
 

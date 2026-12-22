@@ -106,7 +106,7 @@ const { ID, SHOTS, sleep, probe, reports, waitReport, hostWindow, checkAligned, 
     await step(`Onaysız site engellenir (${name})`, async () => {
       const from = await go(pathname);
       await page.getByText(`Onaylı olmayan site engellendi: ${host}`).waitFor({ timeout: 10000 });
-      const button = await page.locator("#notice-allow").textContent();
+      const button = await page.locator("#notice-actions button").first().textContent();
       await sleep(1000);
       assert.ok(!reports.slice(from).some((r) => r.ad === "disarikod"), "Onaysız sayfanın betiği çalıştı");
       if (pathname.startsWith("/frame")) assert.equal(button, "Onayla ve yenile");

@@ -1,10 +1,11 @@
-﻿$HostName = 'com.acikie.host'
-$ExtensionId = 'kijkombhnnemopihfahiijcmijlngpbk'
+﻿$ExtensionId = 'kijkombhnnemopihfahiijcmijlngpbk'
 $ProgramFiles32 = if (${env:ProgramFiles(x86)}) { ${env:ProgramFiles(x86)} } else { $env:ProgramFiles }
 $InstallDir = Join-Path $ProgramFiles32 'AcikIE'
-$RegistryKeys = @(
-    "HKLM:\SOFTWARE\Google\Chrome\NativeMessagingHosts\$HostName"
-    "HKLM:\SOFTWARE\Microsoft\Edge\NativeMessagingHosts\$HostName"
+# Kayıt adı -> program. 64 bit sürüm yalnızca 64 bit ActiveX isteyen sitelerde kullanılır.
+$Hosts = [ordered]@{ 'com.acikie.host' = 'AcikIE.Host.exe'; 'com.acikie.host64' = 'AcikIE.Host64.exe' }
+$RegistryRoots = @(
+    'HKLM:\SOFTWARE\Google\Chrome\NativeMessagingHosts'
+    'HKLM:\SOFTWARE\Microsoft\Edge\NativeMessagingHosts'
 )
 
 function Assert-Administrator {
@@ -15,8 +16,8 @@ function Assert-Administrator {
 }
 
 function Stop-AcikIEHost {
-    $exe = Join-Path $InstallDir 'AcikIE.Host.exe'
-    $running = @(Get-Process -Name 'AcikIE.Host' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })
+    $paths = $Hosts.Values | ForEach-Object { Join-Path $InstallDir $_ }
+    $running = @(Get-Process -Name 'AcikIE.Host', 'AcikIE.Host64' -ErrorAction SilentlyContinue | Where-Object { $paths -contains $_.Path })
     if ($running.Count -gt 0) {
         $running | Stop-Process -Force
         $running | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
@@ -34,4 +35,4 @@ function Remove-AcikIEFiles {
     Remove-Item -LiteralPath $InstallDir -Recurse -Force
 }
 
-Export-ModuleMember -Function * -Variable HostName, ExtensionId, InstallDir, RegistryKeys
+Export-ModuleMember -Function * -Variable Hosts, ExtensionId, InstallDir, RegistryRoots

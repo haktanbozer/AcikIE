@@ -14,11 +14,34 @@ button.primary { height: 36px; padding: 0 18px; border-color: var(--accent); bac
 #address { flex: 1; min-width: 80px; }
 #notice { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: light-dark(#fff4d6, #4a3c12); border-top: 1px solid var(--line); }
 #notice-text { flex: 1; overflow-wrap: anywhere; }
+#notice-actions { display: flex; gap: 8px; }
+#help { padding: 4px 14px 10px; border-top: 1px solid var(--line); }
+#help h2 { margin: 6px 0; font-size: 15px; }
+#help ol { margin: 0 0 6px; padding-left: 20px; }
+#help p { margin: 0; }
+#help button { height: 26px; }
+/* Tam ekranda yalnızca ince bir şerit kalır; fare en üste gidince çubuk geri gelir. */
+.full header { height: 5px; overflow: hidden; border: 0; background: #000; }
+.full header:hover, .full header:focus-within { height: auto; overflow: visible; background: var(--soft); }
 #stage { flex: 1; min-height: 0; overflow: auto; }
 #panel { max-width: 520px; margin: 12vh auto 0; padding: 0 20px; }
 #panel h1 { font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
 
-.options { max-width: 720px; margin: 32px auto; padding: 0 20px; }
+.popup { width: 300px; padding: 12px; }
+.popup h1 { margin: 12px 0 6px; font-size: 14px; }
+.popup ul { list-style: none; margin: 0 0 10px; padding: 0; max-height: 340px; overflow-y: auto; }
+.popup li button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; height: auto; min-height: 36px; padding: 6px 10px; margin-bottom: 4px; text-align: left; white-space: normal; overflow-wrap: anywhere; justify-content: center; }
+.popup small { opacity: .7; }
+.popup .primary, #manage { width: 100%; height: auto; min-height: 36px; white-space: normal; overflow-wrap: anywhere; }
+
+#add { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+#add input { flex: 1 1 200px; }
+#add .primary { height: 30px; }
+#add-error { flex-basis: 100%; color: light-dark(#b3261e, #ffb4ab); }
+#add-error:empty { display: none; }
+.options td input:not([type=checkbox]) { width: 100%; min-width: 130px; }
+.options input[type=checkbox] { width: 18px; height: 18px; }
+.options { max-width: 900px; margin: 32px auto; padding: 0 20px; }
 .options h1 { font-size: 22px; }
 .options table { width: 100%; border-collapse: collapse; }
 .options th, .options td { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

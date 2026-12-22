@@ -36,4 +36,9 @@ while True:
             send({"type": "blocked", "url": "http://cdn.test/a.js", "content": True})
         else:
             state(url)
+            health = {"type": "health", "url": url, "errors": 0, "blank": False, "missing": False, "otherBits": 0, "asks": False, "file": "", "link": ""}
+            if "eklenti-yok" in url: send({**health, "missing": True, "file": "IE_Plugins.exe"})
+            elif "diger-bit" in url: send({**health, "otherBits": 64})
+            elif "hatali" in url: send({**health, "errors": 3})
+            elif "kisayol-" in url: send({"type": "shortcut", "name": url.split("kisayol-")[1]})
             send({"type": "title", "text": "Başlık " + url})

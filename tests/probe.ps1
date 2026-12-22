@@ -26,7 +26,7 @@ public static class Probe {
     var t = new StringBuilder(300); GetWindowTextW(h, t, 300); var c = new StringBuilder(200); GetClassNameW(h, c, 200); string p = ""; try { p = Process.GetProcessById(pid).ProcessName; } catch {}
     return new Win { hwnd=(long)h, owner=(long)GetWindow(h,4), cls=c.ToString(), title=t.ToString(), process=p, pid=pid, visible=IsWindowVisible(h), iconic=IsIconic(h), x=r.l, y=r.t, w=r.r-r.l, h=r.b-r.t, clientX=q.x, clientBottom=q.y+k.b, clientW=k.r }; }
   public static Win[] List() { var o = new List<Win>(); EnumWindows((h,l)=>{ var i=Info(h);
-      if (i.process=="AcikIE.Host" || (i.visible && i.cls.StartsWith("Chrome_WidgetWin_"))) { o.Add(i);
+      if (i.process.StartsWith("AcikIE.Host") || (i.visible && i.cls.StartsWith("Chrome_WidgetWin_"))) { o.Add(i);
         if (i.cls.StartsWith("Chrome_WidgetWin_")) EnumChildWindows(h,(k,m)=>{ var j=Info(k); if (j.cls=="Chrome_RenderWidgetHostHWND") { j.owner=(long)h; o.Add(j);} return true; },IntPtr.Zero); }
       return true; }, IntPtr.Zero); return o.ToArray(); }
   public static void Move(long h, int x, int y) { SetWindowPos((IntPtr)h, IntPtr.Zero, x, y, 0, 0, 0x15); }
@@ -42,7 +42,7 @@ public static class Probe {
   // Hızlı boyutlandırma: 60 adım, sonunda ilk boyut.
   public static void Storm(long h) { R r; GetWindowRect((IntPtr)h, out r); for (int i=0;i<=60;i++) { int d = i==60 ? 0 : (i%12)*20; SetWindowPos((IntPtr)h, IntPtr.Zero, r.l, r.t, r.r-r.l-d, r.b-r.t-d, 0x14); Thread.Sleep(15); } }
   // Chrome penceresini gezdirir, IE alanının yetişme süresini (ms) ölçer.
-  public static double[] Track(long chrome) { var host = Array.Find(List(), i => i.process=="AcikIE.Host" && i.visible && i.owner==chrome); if (host==null) return new double[0];
+  public static double[] Track(long chrome) { var host = Array.Find(List(), i => i.process.StartsWith("AcikIE.Host") && i.visible && i.owner==chrome); if (host==null) return new double[0];
     R c0,h0; GetWindowRect((IntPtr)chrome,out c0); GetWindowRect((IntPtr)host.hwnd,out h0); var o = new List<double>();
     for (int n=1;n<=12;n++) { Move(chrome,c0.l+n*7,c0.t+n*5); var w=Stopwatch.StartNew(); double ms=-1;
       while (w.ElapsedMilliseconds<2000) { R c,h; GetWindowRect((IntPtr)chrome,out c); GetWindowRect((IntPtr)host.hwnd,out h);
@@ -83,7 +83,7 @@ switch ($Action) {
         }
         $red = Measure-Red $image
         $covered = $false
-        $front = [Probe]::List() | Where-Object { $_.process -eq 'AcikIE.Host' -and $_.visible -and $_.title -eq 'AcikIE' -and $_.w -gt 100 } | Select-Object -First 1
+        $front = [Probe]::List() | Where-Object { $_.process -like 'AcikIE.Host*' -and $_.visible -and $_.title -eq 'AcikIE' -and $_.w -gt 100 } | Select-Object -First 1
         if ($red -eq 0 -and $front) {
             # Test makinesinin kendi ekranları (ilk kurulum, güvenlik duvarı) üstü kaplayabiliyor; pencereyi doğrudan oku.
             $own = New-Object Drawing.Bitmap $front.w, $front.h
