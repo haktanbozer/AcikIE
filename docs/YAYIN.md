@@ -14,7 +14,7 @@
 - [ ] Geliştirici hesabı açıldı (tek seferlik kayıt ücreti ve iki adımlı doğrulama gerekir).
 - [ ] `dist/AcikIE-webstore.zip` yüklendi.
 - [ ] Gizlilik adresi: `https://github.com/haktanbozer/AcikIE/blob/main/GIZLILIK.md`
-- [ ] Ekran görüntüleri eklendi (1280×800): `docs/cihazlar.png`, `docs/yardim.png`.
+- [ ] Ekran görüntüleri eklendi (1280×800): `docs/magaza-cihazlar.png`, `docs/magaza-yardim.png`.
 - [ ] İnceleme notuna yardımcı programın indirme adresi yazıldı.
 - [ ] Mağazanın verdiği eklenti kimliği `packaging/*.json` ve `install/common.psm1` içine **eklendi** ve yeni MSI yayımlandı.
       Bu yapılmadan mağazadaki eklenti yardımcı programa bağlanamaz.

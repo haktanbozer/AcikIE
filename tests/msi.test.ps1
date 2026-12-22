@@ -67,6 +67,11 @@ Step 'Kaldırınca iz kalmaz' {
     Assert (-not (Get-Entry)) 'Program ekle/kaldır kaydı duruyor'
 }
 Step 'Pencereli kurulum son adım sayfasını açar' {
+    # Test makinesinde Edge'in ilk kullanım ekranı sayfanın önünü kapatıyor.
+    $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+    New-Item -Path $policy -Force | Out-Null
+    Set-ItemProperty -Path $policy -Name HideFirstRunExperience -Value 1 -Type DWord
+    Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force
     $code = Invoke-Msi '/i', $Old, '/qr'
     Assert ($code -eq 0) "msiexec $code"
     $title = $null

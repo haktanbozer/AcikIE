@@ -19,7 +19,7 @@ if ($Expect -eq 'installed') {
         ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::WriteData) -and $_.AccessControlType -eq 'Allow' }
     if ($write) { $bad += 'Users grubu kurulum klasörüne yazabiliyor' }
 } else {
-    if (Test-Path -LiteralPath $dir) { $bad += "Klasör duruyor: $dir" }
+    if (Test-Path -LiteralPath $dir) { $bad += "Klasör duruyor: $dir; içinde: " + ((Get-ChildItem -LiteralPath $dir -Recurse -Force | ForEach-Object { $_.FullName.Substring($dir.Length) }) -join ", ") }
     foreach ($key in $keys) { if (Test-Path $key) { $bad += "Kayıt duruyor: $key" } }
 }
 $bad | ForEach-Object { Write-Host "::error title=Kurulum denetimi::$_" }
