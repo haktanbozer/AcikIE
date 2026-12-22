@@ -1,7 +1,7 @@
 # AcikIE
 
 Internet Explorer ve ActiveX isteyen eski sayfaları (DVR/NVR, IP kamera, kurumsal paneller) Chrome veya Edge
-sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.1 prototip.**
+sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.2 prototip.**
 
 ## Kurulum
 
@@ -43,10 +43,11 @@ AcikIE.Host.exe  (her sekme için ayrı, 32 bit işlem)
 
 ActiveX, oturum açan kullanıcının yetkisiyle program çalıştırabilir. Bu yüzden:
 
-- Yalnızca onayladığınız sunucular açılır; çerçeveler ve yönlendirmeler de denetlenir. Bu denetim gezinmeleri kapsar:
-  onaylı bir sayfanın başka sunucudan yüklediği betik ve resimler engellenmez.
+- Yalnızca onayladığınız sunucular açılır. Çerçeve veya yönlendirmeyle gelen onaysız sayfalarda betik ve ActiveX
+  çalıştırılmaz. Onaylı bir sayfanın başka sunucudan yüklediği betik ve resimler ise engellenmez.
 - Yardımcı programı yalnızca bu eklentinin kimliği çağırabilir.
-- Genel IE güvenlik ayarları değiştirilmez.
+- Genel IE güvenlik ayarları değiştirilmez. IE'de açık olup bu denetimde varsayılan olarak kapalı duran korumalar
+  yalnızca bu program için açılır.
 
 Bilmediğiniz siteleri onaylamayın ve cihazlarınızı internete doğrudan açmayın.
 
@@ -56,6 +57,12 @@ Bilmediğiniz siteleri onaylamayın ve cihazlarınızı internete doğrudan açm
 - Klavye odağı IE alanındayken Ctrl+T gibi Chrome kısayolları çalışmaz.
 - Chrome'un bazı menü ve bildirimleri IE alanının altında kalabilir.
 - Pencere hızlı taşınırken IE alanı kısa bir gecikmeyle takip edebilir.
+
+## Testler
+
+Her gönderimde GitHub Actions, gerçek Windows'ta kurulumu, IE 7–11 modlarını, 32 bit ActiveX'i, pencere takibini,
+%125/%150 ölçeği, Edge'i, kilitlenen ve çöken eklentileri, eşzamanlı sekmeleri ve bellek kullanımını dener.
+Gerçek kamera eklentileri bu testlere dahil değildir.
 
 ## Sorun bildirme
 

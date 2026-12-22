@@ -36,6 +36,8 @@ const PAGES = {
   "/frame": `<title>Çerçeve</title><iframe src="http://localhost:PORT/disari"></iframe>`,
   "/kilit": `<title>Kilitlenen</title><object id="cam" classid="clsid:${CLSID}" width="400" height="200"></object>
     ${report("kilit", "setTimeout(function () { document.getElementById('cam').Hang(12000); }, 500); return 'basladi';")}`,
+  "/kaynak": `<title>Kaynak</title><script src="http://localhost:PORT/dis.js"></script><img id="r" src="http://localhost:PORT/dis.gif">
+    ${report("kaynak", "return 'betik=' + (window.disBetik ? 'evet' : 'hayir') + ' resim=' + (document.getElementById('r').width === 7 ? 'evet' : 'hayir');")}`,
   "/gec": `<!DOCTYPE html><title>Geç</title>${report("gec", "return document.documentMode;")}`,
   "/betikhatasi": `<title>Betik hatası</title><script>olmayanFonksiyon();</script>${report("betik", "return 'devam';")}`,
 };
@@ -48,6 +50,12 @@ const server = http.createServer((req, res) => {
     reports.push({ ad: "disari", veri: req.headers.host });
     res.writeHead(200, { "Content-Type": "text/html" });
     res.end(`<body>disari<script>new Image().src = 'http://127.0.0.1:${server.address().port}/rapor?ad=disarikod&veri=calisti';</script>`);
+  } else if (url.pathname === "/dis.js") {
+    res.writeHead(200, { "Content-Type": "text/javascript" }).end("window.disBetik = 1;");
+  } else if (url.pathname === "/dis.gif") {
+    const gif = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
+    gif[6] = 7; // Mantıksal genişlik: yüklendiği, boş resim ölçüsünden ayırt edilsin.
+    res.writeHead(200, { "Content-Type": "image/gif" }).end(gif);
   } else if (url.pathname === "/yonlendir") {
     res.writeHead(302, { Location: `http://localhost:${server.address().port}/disari` }).end();
   } else if (url.pathname === "/parola") {

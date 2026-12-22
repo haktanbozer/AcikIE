@@ -106,6 +106,15 @@ const { ID, SHOTS, sleep, probe, reports, waitReport, hostWindow, checkAligned, 
     await page.click("#notice-close");
   });
 
+  await step("Onaylı sayfanın dış kaynakları", async () => {
+    const veri = await waitReport("kaynak", await go("/kaynak"));
+    await sleep(500);
+    const notice = await page.locator("#notice").isVisible();
+    assert.match(veri, /betik=evet resim=evet/);
+    assert.equal(notice, false, "Gereksiz engelleme bildirimi");
+    return veri;
+  });
+
   await step("Onaysız siteye yönlendirme engellenir", async () => {
     const from = await go("/yonlendir");
     await page.getByText("Onaylı olmayan site engellendi: localhost").waitFor({ timeout: 10000 });

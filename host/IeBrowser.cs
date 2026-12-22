@@ -82,6 +82,20 @@ namespace AcikIE
             base.OnDocumentCompleted(e);
         }
 
+        /// <summary>Tek sayfa onlarca işlem için sorabilir; aynı sunucuyu iki saniyede bir kez bildir.</summary>
+        private void OnActionDenied(string url)
+        {
+            var host = new Uri(url).Host;
+            if (host == deniedHost && deniedClock.ElapsedMilliseconds < 2000) return;
+            deniedHost = host;
+            deniedClock.Restart();
+            // Motor bu çağrının içinden yanıt bekliyor; bildirimi çağrı bittikten sonra yap.
+            if (IsHandleCreated) BeginInvoke(new Action(() => RaiseBlocked(url)));
+        }
+
+        private string deniedHost;
+        private readonly System.Diagnostics.Stopwatch deniedClock = new System.Diagnostics.Stopwatch();
+
         private void RaiseBlocked(string url)
         {
             var handler = Blocked;
@@ -140,7 +154,7 @@ namespace AcikIE
 
             private readonly SecurityManager security;
 
-            public DocHost(IeBrowser host) : base(host) { security = new SecurityManager(host.policy); }
+            public DocHost(IeBrowser host) : base(host) { security = new SecurityManager(host.policy, host.OnActionDenied); }
 
             public int QueryService(ref Guid service, ref Guid riid, out IntPtr result)
             {

@@ -14,14 +14,20 @@ namespace AcikIE
         private const int INET_E_DEFAULT_ACTION = unchecked((int)0x800C0011); // Kullanıcının IE ayarları geçerli.
         private const int URLPOLICY_DISALLOW = 3;
         private readonly SitePolicy policy;
+        private readonly Action<string> denied;
 
-        public SecurityManager(SitePolicy policy) { this.policy = policy; }
+        public SecurityManager(SitePolicy policy, Action<string> denied)
+        {
+            this.policy = policy;
+            this.denied = denied;
+        }
 
         public int ProcessUrlAction(string url, uint action, IntPtr result, uint resultSize,
             IntPtr context, uint contextSize, uint flags, uint reserved)
         {
             if (!SitePolicy.IsWebUrl(url) || policy.IsAllowed(url)) return INET_E_DEFAULT_ACTION;
             if (result != IntPtr.Zero && resultSize >= 4) Marshal.WriteInt32(result, URLPOLICY_DISALLOW);
+            denied(url);
             return S_FALSE;
         }
 
