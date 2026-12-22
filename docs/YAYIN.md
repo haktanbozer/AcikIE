@@ -5,7 +5,7 @@
 - [ ] `main` dalındaki testlerin hepsi yeşil.
 - [ ] MSI gerçek bir cihazda denendi.
 - [ ] Sürüm `extension/manifest.json` ve `CHANGELOG.md` içinde güncellendi.
-- [ ] `v1.0.0` biçiminde etiket gönderildi. **Sürüm** iş akışı paketleri taslak olarak ekler.
+- [ ] **Actions → Taslak sürüm → Run workflow** çalıştırıldı; paketler taslak sürüme eklendi.
 - [ ] Taslaktaki MSI indirilip denendi, ardından **Publish release** denildi.
 - [ ] Depo ayarlarında **Security → Private vulnerability reporting** açıldı.
 

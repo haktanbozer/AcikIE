@@ -1,8 +1,10 @@
-# "v1.2.3" etiketi gönderilince paketleri üretir ve TASLAK sürüm açar. Taslağı yalnızca depo sahibi görür;
-# denedikten sonra GitHub'da "Publish release" denince herkese açılır.
-name: Sürüm
+# Paketleri üretir ve TASLAK sürüm açar. Taslağı yalnızca depo sahibi görür; denedikten sonra GitHub'da
+# "Publish release" denince herkese açılır ve etiket o anda oluşur.
+# Başlatma: Actions → "Taslak sürüm" → Run workflow. (v1.2.3 etiketi göndermek de aynı işi yapar.)
+name: Taslak sürüm
 
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
@@ -17,12 +19,15 @@ jobs:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq wixl
       - run: ./build.sh
-      - name: Etiket ile sürüm aynı mı?
-        run: test -f "dist/AcikIE-${GITHUB_REF_NAME#v}.msi"
-      - name: Taslak sürümü oluştur
+      - name: Taslağı oluştur
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          awk -v v="## ${GITHUB_REF_NAME#v}" 'index($0, v) == 1 {p=1; next} /^## /{p=0} p' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" --draft --title "AcikIE ${GITHUB_REF_NAME#v}" --notes-file notes.md \
-            dist/AcikIE-*.msi dist/AcikIE.zip dist/SHA256SUMS.txt
+          version=$(python3 -c 'import json; print(json.load(open("extension/manifest.json", encoding="utf-8"))["version"])')
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Etiket $GITHUB_REF_NAME, eklenti sürümü $version"; exit 1
+          fi
+          awk -v v="$version" '/^## /{p=($2 == v); next} p' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "::error::CHANGELOG.md içinde $version bölümü yok"; exit 1; }
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "AcikIE $version" --notes-file notes.md \
+            "dist/AcikIE-$version.msi" dist/AcikIE.zip dist/SHA256SUMS.txt
