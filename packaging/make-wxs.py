@@ -19,6 +19,14 @@ def component(name, body):
     return f'<Component Id="{components[-1]}" Guid="{guid(name)}" Win64="yes">{body}</Component>'
 
 
+def cleanup(folder):
+    """Windows Installer, betikle oluşturulmuş boş klasörleri kendiliğinden silmez. En derindeki önce gelmeli."""
+    name = folder.relative_to(source).as_posix()
+    depth = 9 - len(folder.relative_to(source).parts)
+    return component("cleanup:" + name, f'<RemoveFolder Id="rm{depth}_{uuid.uuid5(NAMESPACE, name).hex[:8]}" On="uninstall"/>'
+        f'<RegistryValue Root="HKLM" Key="SOFTWARE\\AcikIE\\Folders" Name={q(name)} Type="integer" Value="1" KeyPath="yes"/>')
+
+
 def tree(folder, indent):
     out = []
     for path in sorted(folder.iterdir()):
@@ -29,6 +37,7 @@ def tree(folder, indent):
             out.append(f"{indent}</Directory>")
         else:
             out.append(indent + component(name, f'<File Id="{file_id(name)}" Name={q(path.name)} Source={q(str(path))} KeyPath="yes"/>'))
+    out.append(indent + cleanup(folder))
     return out
 
 
@@ -40,11 +49,6 @@ files = "\n".join(tree(source, " " * 10))
 registry = "\n".join(" " * 10 + component(f"reg:{root}:{host}",
     f'<RegistryValue Root="HKLM" Key={q(root + chr(92) + host)} Type="string" Value="[INSTALLDIR]{host}.json" KeyPath="yes"/>')
     for root in ROOTS for host in HOSTS)
-# Windows Installer, daha önce betikle oluşturulmuş boş klasörleri kendiliğinden silmez.
-folders = ["INSTALLDIR"] + [ident("d:" + p.relative_to(source).as_posix()) for p in sorted(source.rglob("*")) if p.is_dir()]
-cleanup = component("cleanup",
-    "".join(f'<RemoveFolder Id="rm_{i}" Directory="{d}" On="uninstall"/>' for i, d in enumerate(folders)) +
-    '<RegistryValue Root="HKLM" Key="SOFTWARE\\AcikIE" Name="InstallDir" Type="string" Value="[INSTALLDIR]" KeyPath="yes"/>')
 shortcut = component("shortcut",
     '<Shortcut Id="Guide" Name="AcikIE" Description="AcikIE kurulum adimlari ve yardim" Target="[INSTALLDIR]AcikIE.Host.exe" WorkingDirectory="INSTALLDIR"/>'
     '<RegistryValue Root="HKLM" Key="SOFTWARE\\AcikIE" Name="Version" Type="string" Value="' + version + '" KeyPath="yes"/>')
@@ -67,7 +71,6 @@ print(f'''<?xml version="1.0" encoding="utf-8"?>
         <Directory Id="INSTALLDIR" Name="AcikIE">
 {files}
 {registry}
-          {cleanup}
         </Directory>
       </Directory>
       <Directory Id="ProgramMenuFolder">
