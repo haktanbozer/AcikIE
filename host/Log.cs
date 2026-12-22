@@ -29,8 +29,12 @@ namespace AcikIE
                     var file = Path.Combine(dir, "host.log");
                     var info = new FileInfo(file);
                     if (info.Exists && info.Length > MaxBytes) info.Delete();
-                    File.AppendAllText(file, string.Format("{0:yyyy-MM-dd HH:mm:ss.fff} [{1}] {2}: {3}{4}",
+                    var line = System.Text.Encoding.UTF8.GetBytes(string.Format("{0:yyyy-MM-dd HH:mm:ss.fff} [{1}] {2}: {3}{4}",
                         DateTime.Now, Pid, area, text, Environment.NewLine));
+                    // Her IE sekmesi ayrı işlemdir; aynı anda yazabilsinler, satır kaybolmasın.
+                    using (var stream = new FileStream(file, FileMode.Append, FileAccess.Write,
+                        FileShare.ReadWrite | FileShare.Delete))
+                        stream.Write(line, 0, line.Length);
                 }
             }
             catch (IOException) { }

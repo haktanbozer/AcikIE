@@ -34,16 +34,17 @@ async function openInIe(url) {
     return;
   }
   hideNotice();
-  hidePanel();
   setUrl(url);
   const { ieMode, bits } = sites[hostname];
   if (port && ready && session.ieMode === ieMode && session.bits === bits) {
+    hidePanel();
     send({ type: "allow", host: hostname });
     send({ type: "navigate", url });
     return;
   }
   $("mode").value = String(ieMode);
   $("bits").value = String(bits);
+  showPanel("IE başlatılıyor…", "Bilgisayar açıldıktan sonraki ilk açılış biraz sürebilir.");
   connect(url, { ieMode, bits }, Object.keys(sites));
 }
 
@@ -70,6 +71,7 @@ function onHostMessage(message) {
   switch (message.type) {
     case "ready":
       ready = true;
+      hidePanel();
       $("refresh").disabled = false;
       break;
     case "title":
@@ -187,7 +189,8 @@ function updateButtons(state) {
 function showPanel(title, text, action, handler) {
   $("panel-title").textContent = title;
   $("panel-text").textContent = text;
-  $("panel-action").textContent = action;
+  $("panel-action").hidden = !action;
+  $("panel-action").textContent = action ?? "";
   $("panel-action").onclick = handler;
   $("panel").hidden = false;
 }

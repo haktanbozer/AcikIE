@@ -22,16 +22,36 @@ const viewer = (url) => `chrome-extension://${ID}/viewer.html#${encodeURICompone
   await page.goto(viewer("x:"));
   await page.evaluate(() => chrome.storage.local.set({ sites: { "127.0.0.1": { ieMode: 11 }, "127.0.0.2": { ieMode: 11 } } }));
 
+  const open = async (tab, limit) => {
+    const from = reports.length;
+    const t = Date.now();
+    try {
+      await tab.goto(viewer(base + "/"));
+      await waitReport("ana", from, limit);
+      return Date.now() - t;
+    } finally { await tab.close(); } // Takılırsa sonraki adımları etkilemesin.
+  };
+  await step("Bilgisayardaki ilk açılış", async () => `${await open(await context.newPage(), 60000)} ms`);
+
+  await step("Arka planda açılan sekme yüklenir, öne gelince görünür", async () => {
+    for (let i = 0; i < 5; i++) {
+      const from = reports.length;
+      const [tab] = await Promise.all([context.waitForEvent("page"),
+        page.evaluate((url) => chrome.tabs.create({ url, active: false }), viewer(base + "/"))]);
+      try {
+        await waitReport("ana", from, 10000);
+        assert.ok(!hostWindow(probe("list"))?.visible, "Arka plandaki sekme ekranı kaplıyor");
+        await tab.bringToFront();
+        await sleep(700);
+        checkAligned(await getStage(tab));
+      } finally { await tab.close(); }
+    }
+  });
+
   await step("Açılış süresi", async () => {
     const times = [];
     for (let i = 0; i < 5; i++) {
-      const tab = await context.newPage();
-      const from = reports.length;
-      const t = Date.now();
-      await tab.goto(viewer(base + "/"));
-      await waitReport("ana", from);
-      times.push(Date.now() - t);
-      await tab.close();
+      times.push(await open(await context.newPage(), 20000));
     }
     const median = [...times].sort((a, b) => a - b)[2];
     assert.ok(median < 3000, String(times));

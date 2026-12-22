@@ -132,6 +132,7 @@ namespace AcikIE
             browser.CloseRequested += () => channel.Send("closed");
             browser.NewWindowRequested += OnNewWindow;
             Controls.Add(browser);
+            Place();
 
             Log.Info("open", "IE" + mode + " " + IntPtr.Size * 8 + " bit motor=" + browser.Version);
             channel.Send("ready", "version", Application.ProductVersion, "engine", browser.Version.ToString(),
@@ -273,7 +274,8 @@ namespace AcikIE
 
             // Chrome simge durumundaysa da origin null olur ve pencere gizlenir.
             // Yeni pencere bulunana kadar eski pencerenin üstünde kalma.
-            var origin = wantVisible && !rehostTimer.Enabled && bounds.Width > 0 && bounds.Height > 0 ? tracker.PageOrigin(viewport) : null;
+            // Motor hazır değilken de gösterme: eklentinin "başlatılıyor" yazısı görünsün.
+            var origin = wantVisible && browser != null && !rehostTimer.Enabled && bounds.Width > 0 && bounds.Height > 0 ? tracker.PageOrigin(viewport) : null;
             if (origin == null)
             {
                 if (shown)
