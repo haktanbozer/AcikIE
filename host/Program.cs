@@ -61,7 +61,7 @@ namespace AcikIE
             }
 
             // Sekme kapandı. Bir ActiveX arayüzü kilitlediyse bile işlem geride kalmamalı.
-            try { form.BeginInvoke(new Action(Application.Exit)); }
+            try { form.BeginInvoke(new Action(form.HandOver)); }
             catch (InvalidOperationException) { }
             Thread.Sleep(3000);
             // Environment.Exit, kilitli bir eklentinin kapanış kodunu bekleyip takılabilir.

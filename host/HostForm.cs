@@ -180,6 +180,31 @@ namespace AcikIE
             channel.Send("blocked", "url", url, "content", content);
         }
 
+        /// <summary>
+        /// Odak bizdeyken kapanırsak Windows sıradaki herhangi bir programı öne getirebiliyor; odağı
+        /// önce tarayıcıya geri ver.
+        /// </summary>
+        public void HandOver()
+        {
+            uint pid;
+            NativeMethods.GetWindowThreadProcessId(NativeMethods.GetForegroundWindow(), out pid);
+            if (pid == System.Diagnostics.Process.GetCurrentProcess().Id && NativeMethods.IsWindow(tracker.Window))
+                NativeMethods.SetForegroundWindow(tracker.Window);
+            Application.Exit();
+        }
+
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            channel.Send("focus", "on", true);
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            base.OnDeactivate(e);
+            channel.Send("focus", "on", false);
+        }
+
         private void OnShortcut(string name)
         {
             // Klavye tarayıcıya geçsin; yoksa yeni sekmede yazılanlar IE alanına giderdi.

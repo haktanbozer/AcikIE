@@ -1,5 +1,6 @@
 // 0.4 özellikleri gerçek Windows'ta: 64 bit ActiveX, eksik eklenti, kısayollar, tam ekran, otomatik açma.
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 const { ID, SHOTS, sleep, probe, reports, waitReport, checkAligned, launch, step, start, finish, crash, getStage } = require("./windows-lib");
 
@@ -150,6 +151,23 @@ const hostOf = () => probe("list").find((w) => w.process.startsWith("AcikIE.Host
     probe("type", "-Text", "ab^%tcd{TAB}x{ENTER}"); // Ctrl+Alt+T = AltGr+T: sekme açmamalı.
     assert.match(await waitReport("girdi", from, 6000), /^ab.*cd\|x$/);
     assert.equal(context.pages().length, tabs);
+  });
+
+  await step("Odak IE alanındayken sürüm değişimi ve çökme tarayıcıyı arkaya atmaz", async () => {
+    for (const [name, act] of [["sürüm", () => page.selectOption("#mode", "9")], ["çökme", () => execFileSync("taskkill", ["/F", "/IM", "AcikIE.Host.exe"])]]) {
+      await waitReport("form", await go("/form"));
+      await sleep(400);
+      await clickIe();
+      const { owner } = hostOf();
+      act();
+      await sleep(2000);
+      const list = probe("list"), front = probe("foreground");
+      const ok = front === owner || list.some((w) => w.hwnd === front && w.owner === owner);
+      assert.ok(ok, `${name}: öndeki pencere ${front}, tarayıcı ${owner}`);
+    }
+    await reset();
+    await page.getByRole("button", { name: "Yeniden aç" }).click();
+    await sleep(1500);
   });
 
   await step("Tam ekran: çubuk gizlenir, Esc ile çıkılır", async () => {

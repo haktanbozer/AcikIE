@@ -8,6 +8,7 @@ const stage = $("stage");
 let port = null;
 let session = null; // Çalışan programın { ieMode, bits } ayarı; işlem başına sabittir.
 let ready = false;
+let ieFocused = false; // Klavye odağı IE alanında mı?
 let currentUrl = "";
 let tabId = null;
 let visible = false;
@@ -81,6 +82,9 @@ function onHostMessage(message) {
     case "blocked":
       showBlocked(message);
       break;
+    case "focus":
+      ieFocused = message.on;
+      break;
     case "health":
       showHealth(message);
       break;
@@ -98,6 +102,9 @@ function onHostMessage(message) {
 
 function onHostLost(reason) {
   const wasReady = ready;
+  // Çöken programın odağı başka bir uygulamaya geçebiliyor; kullanıcı tarayıcıda kalsın.
+  if (ieFocused) chrome.windows.update(windowId, { focused: true });
+  ieFocused = false;
   port = null;
   ready = false;
   updateButtons({});
