@@ -1,6 +1,6 @@
 ﻿# Windows testlerinin pencere aracı. Sonucu JSON olarak yazar.
-param([Parameter(Mandatory)][ValidateSet('list','move','track','minimize','restore','shot','responsive')][string]$Action,
-      [long]$Window, [int]$X, [int]$Y, [string]$Path)
+param([Parameter(Mandatory)][ValidateSet('list','move','track','minimize','restore','shot','responsive','type','resize','gui','foreground')][string]$Action,
+      [long]$Window, [int]$X, [int]$Y, [string]$Path, [string]$Text)
 $ErrorActionPreference = 'Stop'
 Add-Type -ReferencedAssemblies System.Drawing @'
 using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text; using System.Diagnostics; using System.Threading;
@@ -36,6 +36,10 @@ public static class Probe {
   // Pencerenin mesaja yanıt süresi (ms), ardından gerçek fare tıklaması.
   public static double Responsive(long h, int x, int y) { var w=Stopwatch.StartNew(); IntPtr r; var ok=SendMessageTimeoutW((IntPtr)h,0,IntPtr.Zero,IntPtr.Zero,0,4000,out r)!=IntPtr.Zero; var ms=w.Elapsed.TotalMilliseconds;
     SetCursorPos(x,y); Thread.Sleep(50); mouse_event(2,0,0,0,IntPtr.Zero); mouse_event(4,0,0,0,IntPtr.Zero); return ok ? Math.Round(ms,1) : -1; }
+  [DllImport("user32")] public static extern int GetGuiResources(IntPtr p, int f);
+  [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
+  // Hızlı boyutlandırma: 60 adım, sonunda ilk boyut.
+  public static void Storm(long h) { R r; GetWindowRect((IntPtr)h, out r); for (int i=0;i<=60;i++) { int d = i==60 ? 0 : (i%12)*20; SetWindowPos((IntPtr)h, IntPtr.Zero, r.l, r.t, r.r-r.l-d, r.b-r.t-d, 0x14); Thread.Sleep(15); } }
   // Chrome penceresini gezdirir, IE alanının yetişme süresini (ms) ölçer.
   public static double[] Track(long chrome) { var host = Array.Find(List(), i => i.process=="AcikIE.Host" && i.visible && i.owner==chrome); if (host==null) return new double[0];
     R c0,h0; GetWindowRect((IntPtr)chrome,out c0); GetWindowRect((IntPtr)host.hwnd,out h0); var o = new List<double>();
@@ -49,6 +53,10 @@ public static class Probe {
 switch ($Action) {
     'list'     { ConvertTo-Json -Compress -InputObject @([Probe]::List()) }
     'track'    { ConvertTo-Json -Compress -InputObject @([Probe]::Track($Window)) }
+    'type'     { Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.SendKeys]::SendWait($Text); 'null' }
+    'gui'      { ConvertTo-Json -Compress @{ gdi = [Probe]::GetGuiResources((Get-Process -Id $X).Handle, 0); user = [Probe]::GetGuiResources((Get-Process -Id $X).Handle, 1) } }
+    'resize'   { [Probe]::Storm($Window); 'null' }
+    'foreground' { ConvertTo-Json -Compress ([long][Probe]::GetForegroundWindow()) }
     'responsive' { ConvertTo-Json -Compress ([Probe]::Responsive($Window, $X, $Y)) }
     'move'     { [Probe]::Move($Window, $X, $Y); 'null' }
     'minimize' { [void][Probe]::ShowWindow([IntPtr]$Window, 6); 'null' }

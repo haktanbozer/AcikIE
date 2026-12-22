@@ -30,6 +30,7 @@ jobs:
         include:
           - { name: Kurulum ve IE (Windows), test: windows }
           - { name: Kararlılık (Windows), test: stability }
+          - { name: Derin denetim (Windows), test: deep }
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5

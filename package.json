@@ -5,7 +5,8 @@
   "scripts": {
     "test:extension": "node tests/extension.test.js",
     "test:windows": "node tests/windows.test.js",
-    "test:stability": "node tests/stability.test.js"
+    "test:stability": "node tests/stability.test.js",
+    "test:deep": "node tests/deep.test.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"

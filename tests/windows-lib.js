@@ -39,6 +39,10 @@ const PAGES = {
   "/frame-ip": `<title>Çerçeve</title><iframe src="http://127.0.0.9:PORT/disari"></iframe>`,
   "/kaynak": `<title>Kaynak</title><script src="http://localhost:PORT/dis.js"></script><img id="r" src="http://localhost:PORT/dis.gif">
     ${report("kaynak", "return 'betik=' + (window.disBetik ? 'evet' : 'hayir') + ' resim=' + (document.getElementById('r').width === 7 ? 'evet' : 'hayir');")}`,
+  "/form": `<title>Giriş</title><body style="margin:0"><form action="/girdi"><input id="k" name="k" style="position:absolute;left:20px;top:20px;width:200px">
+    <input type="password" name="p" style="position:absolute;left:20px;top:60px;width:200px"><input type="submit" style="position:absolute;top:100px"></form>${report("form", "return 'hazir';")}`,
+  "/popkisa": `<title>P</title>${report("popkisa", "window.open('/kapan', '_blank', 'width=300,height=200'); return 1;")}`,
+  "/kapan": `<title>K</title><script>window.onload = function () { setTimeout(function () { window.close(); }, 100); };</script>`,
   "/gec": `<!DOCTYPE html><title>Geç</title>${report("gec", "return document.documentMode;")}`,
   "/betikhatasi": `<title>Betik hatası</title><script>olmayanFonksiyon();</script>${report("betik", "return 'devam';")}`,
 };
@@ -47,6 +51,9 @@ const server = http.createServer((req, res) => {
   if (url.pathname === "/rapor") {
     reports.push({ ad: url.searchParams.get("ad"), veri: url.searchParams.get("veri") });
     res.writeHead(204).end();
+  } else if (url.pathname === "/girdi") {
+    reports.push({ ad: "girdi", veri: `${url.searchParams.get("k")}|${url.searchParams.get("p")}` });
+    res.end("tamam");
   } else if (url.pathname === "/disari") {
     reports.push({ ad: "disari", veri: req.headers.host });
     res.writeHead(200, { "Content-Type": "text/html" });
