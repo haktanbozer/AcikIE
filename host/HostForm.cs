@@ -1,0 +1,239 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Windows.Forms;
+
+namespace AcikIE
+{
+    /// <summary>Chrome sekmesindeki boş alanın tam üstünde duran çerçevesiz IE penceresi.</summary>
+    internal sealed class HostForm : Form
+    {
+        private readonly NativeChannel channel;
+        private readonly SitePolicy policy = new SitePolicy();
+        private readonly ChromeTracker tracker = new ChromeTracker();
+        private readonly Timer rehostTimer = new Timer { Interval = 150 };
+        private int rehostAttempts;
+
+        // Kanca olayı kaçırılırsa (ör. sayfa penceresi geç oluşursa) konumu düzeltir.
+        private readonly Timer placeTimer = new Timer { Interval = 200 };
+
+        private IeBrowser browser;
+        private Rectangle bounds;      // Sayfa alanına göre, fiziksel piksel.
+        private Size viewport;         // Sayfa alanının tamamı, fiziksel piksel.
+        private bool wantVisible;
+        private int zoom = 100;
+
+        public HostForm(NativeChannel channel, IntPtr chromeWindow)
+        {
+            this.channel = channel;
+            AutoScaleMode = AutoScaleMode.None;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            ShowInTaskbar = false;
+            BackColor = Color.White;
+            Text = "AcikIE";
+
+            tracker.Moved += Place;
+            placeTimer.Tick += (s, e) => Place();
+            placeTimer.Start();
+            rehostTimer.Tick += (s, e) => TryRehost();
+            // İlk açılışta Chrome tutamacı verir; vermezse öndeki pencereden bulunur.
+            if (tracker.Attach(chromeWindow)) NativeMethods.SetOwner(Handle, tracker.Window);
+            else StartRehost();
+        }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                cp.ExStyle |= 0x80;        // WS_EX_TOOLWINDOW: Alt+Tab'da görünme.
+                cp.Style |= 0x02000000;    // WS_CLIPCHILDREN: video alanı titremesin.
+                return cp;
+            }
+        }
+
+        public void HandleMessage(Dictionary<string, object> m)
+        {
+            try
+            {
+                switch (Str(m, "type"))
+                {
+                    case "open": Open(m); break;
+                    case "bounds": SetBounds(m); break;
+                    case "visibility":
+                        wantVisible = Bool(m, "visible");
+                        Place();
+                        break;
+                    case "allow": policy.Allow(Str(m, "host")); break;
+                    case "navigate": NavigateTo(Str(m, "url")); break;
+                    case "back": if (browser != null) browser.GoBack(); break;
+                    case "forward": if (browser != null) browser.GoForward(); break;
+                    case "refresh": if (browser != null) browser.Refresh(WebBrowserRefreshOption.Completely); break;
+                    case "stop": if (browser != null) browser.Stop(); break;
+                    case "rehost": StartRehost(); break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("mesaj", ex);
+                channel.Send("error", "message", ex.Message);
+            }
+        }
+
+        private void Open(Dictionary<string, object> m)
+        {
+            if (browser != null) return;
+            var hosts = Get(m, "allowedHosts") as IEnumerable;
+            if (hosts != null) foreach (var host in hosts) policy.Allow(host as string);
+
+            var mode = Int(m, "ieMode", 11);
+            IeMode.Apply(mode, Path.GetFileName(Application.ExecutablePath));
+
+            browser = new IeBrowser(policy);
+            browser.SetZoom(zoom);
+            browser.DocumentTitleChanged += (s, e) => channel.Send("title", "text", browser.DocumentTitle);
+            browser.Navigated += (s, e) => SendState();
+            browser.DocumentCompleted += (s, e) => SendState();
+            browser.CanGoBackChanged += (s, e) => SendState();
+            browser.CanGoForwardChanged += (s, e) => SendState();
+            browser.Blocked += url => channel.Send("blocked", "url", url);
+            browser.CloseRequested += () => channel.Send("closed");
+            browser.NewWindowRequested += OnNewWindow;
+            Controls.Add(browser);
+
+            Log.Info("open", "IE" + mode + " motor=" + browser.Version);
+            channel.Send("ready", "version", Application.ProductVersion, "engine", browser.Version.ToString());
+            NavigateTo(Str(m, "url"));
+        }
+
+        private void NavigateTo(string url)
+        {
+            if (browser == null) return;
+            if (!SitePolicy.IsWebUrl(url)) throw new ArgumentException("Yalnızca http ve https adresleri açılabilir.");
+            if (!policy.IsAllowed(url))
+            {
+                channel.Send("blocked", "url", url);
+                return;
+            }
+            Log.Info("git", new Uri(url).Host);
+            browser.Navigate(url);
+        }
+
+        private void SendState()
+        {
+            channel.Send("state", "url", browser.Url == null ? "" : browser.Url.ToString(),
+                "canGoBack", browser.CanGoBack, "canGoForward", browser.CanGoForward, "busy", browser.IsBusy);
+        }
+
+        private void OnNewWindow(NewWindowArgs args)
+        {
+            var popup = new PopupForm(policy, zoom);
+            popup.Browser.NewWindowRequested += OnNewWindow;
+            popup.Browser.Blocked += url => channel.Send("blocked", "url", url);
+            popup.Show();
+            args.Target = popup.Browser;
+        }
+
+        private void SetBounds(Dictionary<string, object> m)
+        {
+            bounds = new Rectangle(Int(m, "x", 0), Int(m, "y", 0),
+                Math.Max(0, Int(m, "width", 0)), Math.Max(0, Int(m, "height", 0)));
+            viewport = new Size(Int(m, "viewportWidth", 0), Int(m, "viewportHeight", 0));
+            zoom = Int(m, "zoom", 100);
+            if (browser != null) browser.SetZoom(zoom);
+            Place();
+        }
+
+        private void Place()
+        {
+            if (!IsHandleCreated || IsDisposed) return;
+            const uint keep = NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_NOZORDER;
+            var shown = NativeMethods.IsWindowVisible(Handle);
+
+            // Chrome simge durumundaysa da origin null olur ve pencere gizlenir.
+            var origin = wantVisible && bounds.Width > 0 && bounds.Height > 0 ? tracker.PageOrigin(viewport) : null;
+            if (origin == null)
+            {
+                if (shown)
+                    NativeMethods.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0,
+                        keep | NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_HIDEWINDOW);
+                return;
+            }
+
+            // Önce taşı, sonra göster: eski yerinde bir an görünmesin.
+            var target = new Rectangle(origin.Value.X + bounds.X, origin.Value.Y + bounds.Y, bounds.Width, bounds.Height);
+            NativeMethods.RECT now;
+            if (!NativeMethods.GetWindowRect(Handle, out now) ||
+                now.Left != target.X || now.Top != target.Y || now.Width != target.Width || now.Height != target.Height)
+                NativeMethods.SetWindowPos(Handle, IntPtr.Zero, target.X, target.Y, target.Width, target.Height, keep);
+            if (shown) return;
+            if (!Visible) Visible = true; // WinForms alt denetimleri ancak böyle oluşturur.
+            if (!NativeMethods.IsWindowVisible(Handle))
+                NativeMethods.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0,
+                    keep | NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_SHOWWINDOW);
+        }
+
+        private void StartRehost()
+        {
+            rehostAttempts = 0;
+            rehostTimer.Start();
+        }
+
+        private void TryRehost()
+        {
+            if (tracker.AttachForeground())
+            {
+                rehostTimer.Stop();
+                NativeMethods.SetOwner(Handle, tracker.Window);
+                Place();
+            }
+            else if (++rehostAttempts > 40)
+            {
+                rehostTimer.Stop();
+                channel.Send("error", "message", "Chrome penceresi bulunamadı. Sekmeyi yenileyin.");
+            }
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            // Alt+F4 yalnızca IE alanını kapatıp boş bir sekme bırakmasın; sekmeyi eklenti kapatır.
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                channel.Send("closed");
+            }
+            base.OnFormClosing(e);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                tracker.Dispose();
+                rehostTimer.Dispose();
+                placeTimer.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        private static object Get(Dictionary<string, object> m, string key)
+        {
+            object value;
+            return m.TryGetValue(key, out value) ? value : null;
+        }
+        private static string Str(Dictionary<string, object> m, string key) { return Get(m, key) as string ?? ""; }
+        private static bool Bool(Dictionary<string, object> m, string key) { return Get(m, key) as bool? ?? false; }
+        private static int Int(Dictionary<string, object> m, string key, int fallback)
+        {
+            var value = Get(m, key);
+            return value == null ? fallback
+                : (int)Math.Round(Convert.ToDouble(value, CultureInfo.InvariantCulture));
+        }
+    }
+}

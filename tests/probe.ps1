@@ -1,0 +1,59 @@
+﻿# Windows testlerinin pencere aracı. Sonucu JSON olarak yazar.
+param([Parameter(Mandatory)][ValidateSet('list','move','track','minimize','restore','shot')][string]$Action,
+      [long]$Window, [int]$X, [int]$Y, [string]$Path)
+$ErrorActionPreference = 'Stop'
+Add-Type -ReferencedAssemblies System.Drawing @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text; using System.Diagnostics; using System.Threading;
+public class Win { public long hwnd; public long owner; public string cls; public string title; public string process; public int pid; public bool visible; public bool iconic; public int x,y,w,h; }
+public static class Probe {
+  delegate bool EP(IntPtr h, IntPtr l);
+  [StructLayout(LayoutKind.Sequential)] struct R { public int l,t,r,b; }
+  [DllImport("user32")] static extern bool EnumWindows(EP p, IntPtr l);
+  [DllImport("user32")] static extern bool EnumChildWindows(IntPtr h, EP p, IntPtr l);
+  [DllImport("user32",CharSet=CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32",CharSet=CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32")] static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32")] static extern IntPtr GetWindow(IntPtr h, uint c);
+  [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
+  [DllImport("user32")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int g, uint f);
+  static Win Info(IntPtr h) { R r; GetWindowRect(h, out r); int pid; GetWindowThreadProcessId(h, out pid);
+    var t = new StringBuilder(300); GetWindowTextW(h, t, 300); var c = new StringBuilder(200); GetClassNameW(h, c, 200); string p = ""; try { p = Process.GetProcessById(pid).ProcessName; } catch {}
+    return new Win { hwnd=(long)h, owner=(long)GetWindow(h,4), cls=c.ToString(), title=t.ToString(), process=p, pid=pid, visible=IsWindowVisible(h), iconic=IsIconic(h), x=r.l, y=r.t, w=r.r-r.l, h=r.b-r.t }; }
+  public static Win[] List() { var o = new List<Win>(); EnumWindows((h,l)=>{ var i=Info(h);
+      if (i.process=="AcikIE.Host" || (i.visible && i.cls.StartsWith("Chrome_WidgetWin_"))) { o.Add(i);
+        if (i.cls.StartsWith("Chrome_WidgetWin_")) EnumChildWindows(h,(k,m)=>{ var j=Info(k); if (j.cls=="Chrome_RenderWidgetHostHWND") { j.owner=(long)h; o.Add(j);} return true; },IntPtr.Zero); }
+      return true; }, IntPtr.Zero); return o.ToArray(); }
+  public static void Move(long h, int x, int y) { SetWindowPos((IntPtr)h, IntPtr.Zero, x, y, 0, 0, 0x15); }
+  // Chrome penceresini gezdirir, IE alanının yetişme süresini (ms) ölçer.
+  public static double[] Track(long chrome) { var host = Array.Find(List(), i => i.process=="AcikIE.Host" && i.visible && i.owner==chrome); if (host==null) return new double[0];
+    R c0,h0; GetWindowRect((IntPtr)chrome,out c0); GetWindowRect((IntPtr)host.hwnd,out h0); var o = new List<double>();
+    for (int n=1;n<=12;n++) { Move(chrome,c0.l+n*7,c0.t+n*5); var w=Stopwatch.StartNew(); double ms=-1;
+      while (w.ElapsedMilliseconds<2000) { R c,h; GetWindowRect((IntPtr)chrome,out c); GetWindowRect((IntPtr)host.hwnd,out h);
+        if (c.l!=c0.l && h.l-c.l==h0.l-c0.l && h.t-c.t==h0.t-c0.t) { ms=w.Elapsed.TotalMilliseconds; break; } Thread.Sleep(1); }
+      o.Add(Math.Round(ms,1)); Thread.Sleep(70); }
+    Move(chrome,c0.l,c0.t); return o.ToArray(); }
+}
+'@
+switch ($Action) {
+    'list'     { ConvertTo-Json -Compress -InputObject @([Probe]::List()) }
+    'track'    { ConvertTo-Json -Compress -InputObject @([Probe]::Track($Window)) }
+    'move'     { [Probe]::Move($Window, $X, $Y); 'null' }
+    'minimize' { [void][Probe]::ShowWindow([IntPtr]$Window, 6); 'null' }
+    'restore'  { [void][Probe]::ShowWindow([IntPtr]$Window, 9); 'null' }
+    'shot' {
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $b = [Windows.Forms.SystemInformation]::VirtualScreen
+        $image = New-Object Drawing.Bitmap $b.Width, $b.Height
+        $g = [Drawing.Graphics]::FromImage($image)
+        $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $image.Size)
+        $image.Save($Path)
+        # Test ActiveX denetiminin rengi ekranda kaç noktada görünüyor?
+        $red = 0
+        for ($i = 0; $i -lt $b.Width; $i += 8) { for ($j = 0; $j -lt $b.Height; $j += 8) {
+            $p = $image.GetPixel($i, $j); if ($p.R -eq 200 -and $p.G -eq 0 -and $p.B -eq 0) { $red++ } } }
+        ConvertTo-Json -Compress @{ width = $b.Width; height = $b.Height; red = $red }
+    }
+}

@@ -1,0 +1,78 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    name: Eklenti (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:extension
+
+  windows:
+    name: Kurulum ve IE (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Derle
+        shell: bash
+        run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcikIE
+          path: dist/AcikIE
+          if-no-files-found: error
+      - name: Kur
+        shell: powershell
+        run: |
+          & .\dist\AcikIE\scripts\install.ps1 -Source (Resolve-Path .\dist\AcikIE).Path
+          .\tests\check-install.ps1 -Expect installed
+      - name: Üzerine yeniden kur
+        shell: powershell
+        run: |
+          & .\dist\AcikIE\scripts\install.ps1 -Source (Resolve-Path .\dist\AcikIE).Path
+          .\tests\check-install.ps1 -Expect installed
+      - name: Test ActiveX denetimini kaydet
+        shell: powershell
+        run: |
+          dotnet build tests/activex/TestControl.csproj -c Release --nologo
+          if ($LASTEXITCODE) { exit 1 }
+          & "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\RegAsm.exe" /nologo /codebase tests\activex\bin\Release\net48\AcikIE.TestControl.dll
+          if ($LASTEXITCODE) { exit 1 }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Uçtan uca test
+        run: npm run test:windows
+      - name: Yardımcı program günlüğü
+        if: always()
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force test-output | Out-Null
+          $log = "$env:LOCALAPPDATA\AcikIE\host.log"
+          if (Test-Path $log) { Copy-Item $log test-output; Get-Content -Encoding UTF8 $log }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-output
+          path: test-output
+      - name: Kaldır
+        if: always()
+        shell: powershell
+        run: |
+          & .\dist\AcikIE\scripts\uninstall.ps1
+          .\tests\check-install.ps1 -Expect removed

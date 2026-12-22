@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>AcikIE</title>
+  <link rel="icon" href="icons/48.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="viewer">
+  <header>
+    <form id="bar">
+      <button type="button" id="back" title="Geri" aria-label="Geri" disabled>←</button>
+      <button type="button" id="forward" title="İleri" aria-label="İleri" disabled>→</button>
+      <button type="button" id="refresh" title="Yenile" aria-label="Yenile" disabled>↻</button>
+      <input id="address" type="text" spellcheck="false" autocomplete="off" aria-label="Adres"
+             placeholder="Cihaz adresi, ör. 192.168.1.108">
+      <select id="mode" title="IE sürümü" aria-label="IE sürümü"></select>
+      <button type="button" id="chrome" title="Bu adresi normal sekmede aç">Chrome'da aç</button>
+      <button type="button" id="options" title="Onaylı siteler">Siteler</button>
+    </form>
+    <div id="notice" role="alert" hidden>
+      <span id="notice-text"></span>
+      <button type="button" id="notice-allow">Onayla ve aç</button>
+      <button type="button" id="notice-close">Kapat</button>
+    </div>
+  </header>
+  <main id="stage">
+    <section id="panel" hidden>
+      <h1 id="panel-title"></h1>
+      <p id="panel-text"></p>
+      <button type="button" id="panel-action" class="primary"></button>
+    </section>
+  </main>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

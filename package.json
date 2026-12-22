@@ -1,0 +1,12 @@
+{
+  "name": "acikie-tests",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test:extension": "node tests/extension.test.js",
+    "test:windows": "node tests/windows.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
