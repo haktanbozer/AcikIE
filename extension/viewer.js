@@ -7,7 +7,7 @@ const stage = $("stage");
 let port = null;
 let ready = false;
 let currentUrl = "";
-let blockedUrl = "";
+let blocked = null; // { url, content }: content ise sayfanın içindeki çerçeve veya betik.
 let tabId = null;
 let visible = false;
 
@@ -76,7 +76,7 @@ function onHostMessage(message) {
       updateButtons(message);
       break;
     case "blocked":
-      showBlocked(message.url);
+      showBlocked(message);
       break;
     case "closed":
       chrome.tabs.remove(tabId);
@@ -198,8 +198,11 @@ function hideNotice() {
   $("notice").hidden = true;
 }
 
-function showBlocked(url) {
-  blockedUrl = url;
+function showBlocked({ url, content }) {
+  // Ana gezinme engeli, aynı anda gelen içerik engelinden önemlidir.
+  if (content && blocked && !blocked.content && !$("notice").hidden) return;
+  blocked = { url, content };
+  $("notice-allow").textContent = content ? "Onayla ve yenile" : "Onayla ve aç";
   if (isWebUrl(url)) showNotice(`Onaylı olmayan site engellendi: ${new URL(url).hostname}`, true);
   else showNotice(`Desteklenmeyen bağlantı engellendi: ${url.slice(0, 80)}`);
 }
@@ -223,8 +226,11 @@ $("chrome").onclick = () => {
 };
 $("notice-close").onclick = hideNotice;
 $("notice-allow").onclick = async () => {
-  await saveSite(new URL(blockedUrl).hostname, {});
-  await openInIe(blockedUrl);
+  const { url, content } = blocked;
+  const { hostname } = new URL(url);
+  await saveSite(hostname, {});
+  send({ type: "allow", host: hostname });
+  await openInIe(content ? currentUrl : url);
 };
 $("mode").onchange = async () => {
   if (!currentUrl) return;

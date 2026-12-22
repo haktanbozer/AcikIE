@@ -36,8 +36,9 @@ const PAGES = {
   "/frame": `<title>Çerçeve</title><iframe src="http://localhost:PORT/disari"></iframe>`,
   "/kilit": `<title>Kilitlenen</title><object id="cam" classid="clsid:${CLSID}" width="400" height="200"></object>
     ${report("kilit", "setTimeout(function () { document.getElementById('cam').Hang(12000); }, 500); return 'basladi';")}`,
-  "/kaynak": `<title>Kaynak</title><script src="http://localhost:PORT/dis.js"></script><img id="r" src="http://localhost:PORT/dis.gif"><img id="i" src="http://127.0.0.9:PORT/dis.gif">
-    ${report("kaynak", "return 'betik=' + (window.disBetik ? 'evet' : 'hayir') + ' resim=' + (document.getElementById('r').complete && document.getElementById('r').width) + ' ip=' + (document.getElementById('i').complete && document.getElementById('i').width);")}`,
+  "/frame-ip": `<title>Çerçeve</title><iframe src="http://127.0.0.9:PORT/disari"></iframe>`,
+  "/kaynak": `<title>Kaynak</title><script src="http://localhost:PORT/dis.js"></script><img id="r" src="http://localhost:PORT/dis.gif">
+    ${report("kaynak", "return 'betik=' + (window.disBetik ? 'evet' : 'hayir') + ' resim=' + (document.getElementById('r').width === 7 ? 'evet' : 'hayir');")}`,
   "/gec": `<!DOCTYPE html><title>Geç</title>${report("gec", "return document.documentMode;")}`,
   "/betikhatasi": `<title>Betik hatası</title><script>olmayanFonksiyon();</script>${report("betik", "return 'devam';")}`,
 };
@@ -56,8 +57,9 @@ const server = http.createServer((req, res) => {
     const gif = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
     gif[6] = 7; // Mantıksal genişlik: yüklendiği, boş resim ölçüsünden ayırt edilsin.
     res.writeHead(200, { "Content-Type": "image/gif" }).end(gif);
-  } else if (url.pathname === "/yonlendir") {
-    res.writeHead(302, { Location: `http://localhost:${server.address().port}/disari` }).end();
+  } else if (url.pathname === "/yonlendir" || url.pathname === "/yonlendir-ip") {
+    const target = url.pathname === "/yonlendir" ? "localhost" : "127.0.0.9";
+    res.writeHead(302, { Location: `http://${target}:${server.address().port}/disari` }).end();
   } else if (url.pathname === "/parola") {
     const ok = req.headers.authorization === "Basic " + Buffer.from("admin:12345").toString("base64");
     if (ok) reports.push({ ad: "parola", veri: "girildi" });

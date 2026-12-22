@@ -102,7 +102,7 @@ namespace AcikIE
             browser.DocumentCompleted += (s, e) => SendState();
             browser.CanGoBackChanged += (s, e) => SendState();
             browser.CanGoForwardChanged += (s, e) => SendState();
-            browser.Blocked += url => channel.Send("blocked", "url", url);
+            browser.Blocked += SendBlocked;
             browser.CloseRequested += () => channel.Send("closed");
             browser.NewWindowRequested += OnNewWindow;
             Controls.Add(browser);
@@ -129,11 +129,16 @@ namespace AcikIE
             if (!SitePolicy.IsWebUrl(url)) throw new ArgumentException("Yalnızca http ve https adresleri açılabilir.");
             if (!policy.IsAllowed(url))
             {
-                channel.Send("blocked", "url", url);
+                SendBlocked(url, false);
                 return;
             }
             Log.Info("git", new Uri(url).Host);
             browser.Navigate(url);
+        }
+
+        private void SendBlocked(string url, bool content)
+        {
+            channel.Send("blocked", "url", url, "content", content);
         }
 
         private void SendState()
@@ -146,7 +151,7 @@ namespace AcikIE
         {
             var popup = new PopupForm(policy, zoom);
             popup.Browser.NewWindowRequested += OnNewWindow;
-            popup.Browser.Blocked += url => channel.Send("blocked", "url", url);
+            popup.Browser.Blocked += SendBlocked;
             popup.Show();
             args.Target = popup.Browser;
         }

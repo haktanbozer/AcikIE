@@ -30,7 +30,10 @@ while True:
         if "cokme" in url:
             sys.exit(1)
         if "dis-link" in url:
-            send({"type": "blocked", "url": "http://baska.test/x"})
+            send({"type": "blocked", "url": "http://baska.test/x", "content": False})
+        elif "dis-betik" in url:
+            state(url)
+            send({"type": "blocked", "url": "http://cdn.test/a.js", "content": True})
         else:
             state(url)
             send({"type": "title", "text": "Başlık " + url})

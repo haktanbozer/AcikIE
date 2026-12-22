@@ -104,6 +104,17 @@ const at = (url) => `${VIEWER}#${encodeURIComponent(url)}`;
       await waitFor((m) => m.type === "navigate" && m.url === "http://baska.test/x", "navigate");
     });
 
+    await step("engellenen sayfa içeriği onaylanınca sayfa yenilenir", async () => {
+      const url = "http://192.168.1.108/dis-betik";
+      await page.fill("#address", url);
+      await page.press("#address", "Enter");
+      await page.getByRole("button", { name: "Onayla ve yenile" }).click();
+      await waitFor((m) => m.type === "allow" && m.host === "cdn.test", "allow");
+      await waitFor((m, i) => m.type === "navigate" && m.url === url && messages().slice(0, i).some((x) => x.host === "cdn.test"), "yenileme");
+      assert.ok(!messages().some((m) => m.url === "http://cdn.test/a.js"));
+      await page.click("#notice-close");
+    });
+
     await step("IE sürümü değişince yeni işlem açılır, eskisi kapanır", async () => {
       const first = messages().find((m) => m.type === "open").pid;
       await page.selectOption("#mode", "8");

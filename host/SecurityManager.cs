@@ -6,7 +6,8 @@ namespace AcikIE
     /// <summary>
     /// IE motoru betik, ActiveX, indirme gibi her işlemden önce buraya sorar. Onaysız sunucudan gelen
     /// belgede hepsi reddedilir. Gezinme olayları tek başına yetmez: sunucu yönlendirmesinde olay,
-    /// sayfanın betiği çalıştıktan sonra gelebiliyor.
+    /// sayfanın betiği çalıştıktan sonra gelebiliyor. Dış betikler için betiğin kendi adresi sorulur;
+    /// onaysız sunucunun betiği onaylı sayfada da çalışmaz. Resim ve stiller etkilenmez.
     /// </summary>
     internal sealed class SecurityManager : IInternetSecurityManager
     {
@@ -27,7 +28,6 @@ namespace AcikIE
         {
             if (!SitePolicy.IsWebUrl(url) || policy.IsAllowed(url)) return INET_E_DEFAULT_ACTION;
             if (result != IntPtr.Zero && resultSize >= 4) Marshal.WriteInt32(result, URLPOLICY_DISALLOW);
-            Log.Info("red", "0x" + action.ToString("X4") + " " + new Uri(url).Host + new Uri(url).AbsolutePath);
             denied(url);
             return S_FALSE;
         }

@@ -44,7 +44,8 @@ AcikIE.Host.exe  (her sekme için ayrı, 32 bit işlem)
 ActiveX, oturum açan kullanıcının yetkisiyle program çalıştırabilir. Bu yüzden:
 
 - Yalnızca onayladığınız sunucular açılır. Çerçeve veya yönlendirmeyle gelen onaysız sayfalarda betik ve ActiveX
-  çalıştırılmaz. Onaylı bir sayfanın başka sunucudan yüklediği betik ve resimler ise engellenmez.
+  çalıştırılmaz. Onaylı bir sayfanın onaysız sunucudan aldığı betikler de engellenir ve onayınız istenir; resimler
+  yüklenir.
 - Yardımcı programı yalnızca bu eklentinin kimliği çağırabilir.
 - Genel IE güvenlik ayarları değiştirilmez. IE'de açık olup bu denetimde varsayılan olarak kapalı duran korumalar
   yalnızca bu program için açılır.

@@ -99,28 +99,25 @@ const { ID, SHOTS, sleep, probe, reports, waitReport, hostWindow, checkAligned, 
     assert.equal(await waitReport("betik", from), "devam");
   });
 
-  await step("Onaysız siteye çerçeve engellenir", async () => {
-    const from = await go("/frame");
-    await page.getByText("Onaylı olmayan site engellendi: localhost").waitFor({ timeout: 10000 });
-    assert.ok(!reports.slice(from).some((r) => r.ad === "disari"));
-    await page.click("#notice-close");
-  });
+  // localhost farklı, 127.0.0.9 aynı IE bölgesinde: motor ikisini farklı yollardan denetler.
+  for (const [name, pathname, host] of [["çerçeve", "/frame", "localhost"], ["çerçeve, aynı bölge", "/frame-ip", "127.0.0.9"],
+    ["yönlendirme", "/yonlendir", "localhost"], ["yönlendirme, aynı bölge", "/yonlendir-ip", "127.0.0.9"]]) {
+    await step(`Onaysız site engellenir (${name})`, async () => {
+      const from = await go(pathname);
+      await page.getByText(`Onaylı olmayan site engellendi: ${host}`).waitFor({ timeout: 10000 });
+      const button = await page.locator("#notice-allow").textContent();
+      await sleep(1000);
+      assert.ok(!reports.slice(from).some((r) => r.ad === "disarikod"), "Onaysız sayfanın betiği çalıştı");
+      if (pathname.startsWith("/frame")) assert.equal(button, "Onayla ve yenile");
+      await page.click("#notice-close");
+    });
+  }
 
-  await step("Onaylı sayfanın dış kaynakları", async () => {
-    const veri = await waitReport("kaynak", await go("/kaynak"));
-    await sleep(500);
-    const notice = await page.locator("#notice").isVisible();
-    assert.match(veri, /betik=evet resim=evet/);
-    assert.equal(notice, false, "Gereksiz engelleme bildirimi");
-    return veri;
-  });
-
-  await step("Onaysız siteye yönlendirme engellenir", async () => {
-    const from = await go("/yonlendir");
-    await page.getByText("Onaylı olmayan site engellendi: localhost").waitFor({ timeout: 10000 });
-    await page.click("#notice-close");
-    await sleep(1000);
-    assert.ok(!reports.slice(from).some((r) => r.ad === "disarikod"), "Yönlendirilen sayfanın betiği çalıştı");
+  await step("Onaysız sunucunun betiği onaylanınca çalışır, resmi hep yüklenir", async () => {
+    assert.equal(await waitReport("kaynak", await go("/kaynak")), "betik=hayir resim=evet");
+    const from = reports.length;
+    await page.getByRole("button", { name: "Onayla ve yenile" }).click();
+    assert.equal(await waitReport("kaynak", from), "betik=evet resim=evet");
   });
 
   for (const mode of [10, 9, 8, 7]) {

@@ -26,7 +26,8 @@ namespace AcikIE
         private int zoomPercent = 100;
 
         public event Action<NewWindowArgs> NewWindowRequested;
-        public event Action<string> Blocked;
+        /// <summary>Adres ve sayfanın içeriği mi (çerçeve, betik) yoksa ana gezinme mi olduğu.</summary>
+        public event Action<string, bool> Blocked;
         public event Action CloseRequested;
 
         public IeBrowser(SitePolicy policy)
@@ -54,8 +55,7 @@ namespace AcikIE
             var url = e.Url == null ? "" : e.Url.ToString();
             if (!policy.IsAllowed(url))
             {
-                e.Cancel = true;
-                RaiseBlocked(url);
+                e.Cancel = true; // Bildirimi, çerçeveyi ayırt edebilen Sink.BeforeNavigate2 yapar.
                 return;
             }
             base.OnNavigating(e);
@@ -69,7 +69,7 @@ namespace AcikIE
             {
                 Stop();
                 Navigate("about:blank");
-                RaiseBlocked(url);
+                RaiseBlocked(url, false);
                 return;
             }
             ApplyZoom();
@@ -90,16 +90,16 @@ namespace AcikIE
             deniedHost = host;
             deniedClock.Restart();
             // Motor bu çağrının içinden yanıt bekliyor; bildirimi çağrı bittikten sonra yap.
-            if (IsHandleCreated) BeginInvoke(new Action(() => RaiseBlocked(url)));
+            if (IsHandleCreated) BeginInvoke(new Action(() => RaiseBlocked(url, true)));
         }
 
         private string deniedHost;
         private readonly System.Diagnostics.Stopwatch deniedClock = new System.Diagnostics.Stopwatch();
 
-        private void RaiseBlocked(string url)
+        private void RaiseBlocked(string url, bool content)
         {
             var handler = Blocked;
-            if (handler != null) handler(url);
+            if (handler != null) handler(url, content);
         }
 
         private void ApplyZoom()
@@ -196,8 +196,8 @@ namespace AcikIE
 
         protected override void CreateSink()
         {
-            base.CreateSink();
             cookie = new AxHost.ConnectionPointCookie(ActiveXInstance, new Sink(this), typeof(IWebBrowserEvents));
+            base.CreateSink();
         }
 
         protected override void DetachSink()
@@ -214,6 +214,11 @@ namespace AcikIE
          InterfaceType(ComInterfaceType.InterfaceIsIDispatch), TypeLibType(TypeLibTypeFlags.FHidden)]
         private interface IWebBrowserEvents
         {
+            [DispId(250)]
+            void BeforeNavigate2([In, MarshalAs(UnmanagedType.IDispatch)] object pDisp, [In] ref object url,
+                [In] ref object flags, [In] ref object targetFrameName, [In] ref object postData,
+                [In] ref object headers, [In, Out] ref bool cancel);
+
             [DispId(263)]
             void WindowClosing([In] bool isChildWindow, [In, Out] ref bool cancel);
 
@@ -229,6 +234,15 @@ namespace AcikIE
             private readonly IeBrowser owner;
             public Sink(IeBrowser owner) { this.owner = owner; }
 
+            public void BeforeNavigate2(object pDisp, ref object url, ref object flags, ref object targetFrameName,
+                ref object postData, ref object headers, ref bool cancel)
+            {
+                var address = url as string;
+                if (owner.policy.IsAllowed(address)) return;
+                cancel = true;
+                owner.RaiseBlocked(address, !ReferenceEquals(pDisp, owner.ActiveXInstance));
+            }
+
             public void WindowClosing(bool isChildWindow, ref bool cancel)
             {
                 cancel = true; // "Pencere kapatılsın mı?" sorusunu engelle, kararı biz verelim.
@@ -241,7 +255,7 @@ namespace AcikIE
                 if (!owner.policy.IsAllowed(url))
                 {
                     cancel = true;
-                    owner.RaiseBlocked(url);
+                    owner.RaiseBlocked(url, false);
                     return;
                 }
                 var args = new NewWindowArgs { Url = url };
