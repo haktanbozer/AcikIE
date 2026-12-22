@@ -132,24 +132,25 @@ const approve = (page, sites) => page.evaluate((s) => chrome.storage.local.set({
       } finally { await context.close(); }
     });
   }
-  await step("DevTools yanda açıkken konum doğru", async () => {
-    context = await launch({ args: ["--auto-open-devtools-for-tabs"] });
-    try {
-      page = await context.newPage();
-      await page.goto(viewer("x:"));
-      await approve(page, { "127.0.0.1": { ieMode: 11 } });
-      await waitReport("activex", await go(page, "/activex"));
-      await sleep(2500);
-      const list = probe("list"), host = hostWindow(list), size = await getStage(page);
-      const chrome = list.find((w) => w.hwnd === host.owner);
-      const shot = probe("shot", "-Path", path.join(SHOTS, "devtools.png"));
-      if (chrome.clientW - size.width <= 100) {
-        checkAligned(size);
-        return "DevTools bu tarayıcıda ayrı pencerede açıldı; yan panel denenmedi";
-      }
-      assert.ok(Math.abs(host.x - chrome.clientX) <= 1 && host.w === size.width && host.h === size.height
-        && Math.abs(host.y + host.h - chrome.clientBottom) <= 1, JSON.stringify({ host, chrome, size, shot }));
-    } finally { await context.close(); }
-  });
+  for (let round = 1; round <= 5; round++) {
+    await step(`DevTools yanda açıkken konum doğru (${round})`, async () => {
+      context = await launch({ args: ["--auto-open-devtools-for-tabs"] });
+      try {
+        page = await context.newPage();
+        await page.goto(viewer("x:"));
+        await approve(page, { "127.0.0.1": { ieMode: 11 } });
+        await waitReport("activex", await go(page, "/activex"), 20000);
+        await sleep(1500);
+        await page.bringToFront(); // DevTools açılırken tarayıcı ilk sekmeyi öne alabiliyor.
+        await sleep(1500);
+        const list = probe("list"), host = hostWindow(list), size = await getStage(page);
+        const chrome = list.find((w) => w.hwnd === host.owner);
+        const detail = JSON.stringify({ host, chrome, size });
+        assert.ok(chrome.clientW - size.width > 100, "DevTools yanda açılmadı: " + detail);
+        assert.ok(host.visible && Math.abs(host.x - chrome.clientX) <= 1 && host.w === size.width
+          && host.h === size.height && Math.abs(host.y + host.h - chrome.clientBottom) <= 1, detail);
+      } finally { await context.close(); }
+    });
+  }
   finish();
 })().catch(crash);
