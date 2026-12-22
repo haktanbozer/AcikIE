@@ -1,101 +1,220 @@
 # AcikIE
 
-Internet Explorer ve ActiveX isteyen eski sayfaları (DVR/NVR, IP kamera, kurumsal paneller) Chrome, Edge veya
-Brave sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.4.1.**
+Internet Explorer ve ActiveX isteyen eski sayfaları **Chrome, Brave veya Edge sekmesinin içinde** açan, ücretsiz ve
+açık kaynaklı Windows programı. Eski DVR/NVR kayıt cihazları, IP kameralar ve kurumsal paneller için yapıldı.
+
+[![Test](https://github.com/haktanbozer/AcikIE/actions/workflows/test.yml/badge.svg)](https://github.com/haktanbozer/AcikIE/actions/workflows/test.yml)
+
+![Cihazlar sayfası: isim, adres, otomatik açma, IE sürümü ve bit ayarları](docs/cihazlar.png)
+
+**İçindekiler:** [Özellikler](#özellikler) · [Gereksinimler](#gereksinimler) · [Kurulum](#kurulum) ·
+[Kullanım](#kullanım) · [Sorun giderme](#sorun-giderme) · [Güvenlik](#güvenlik) · [Güncelleme ve kaldırma](#güncelleme-ve-kaldırma) ·
+[Toplu kurulum](#toplu-kurulum) · [Nasıl çalışır](#nasıl-çalışır) · [Geliştirme](#geliştirme)
+
+## Özellikler
+
+- Sayfayı gerçek IE motoruyla (MSHTML) sekmenin içinde açar; IE 7, 8, 9, 10 ve 11 modları vardır.
+- 32 ve 64 bit ActiveX eklentilerini çalıştırır, yanlış olan seçiliyse doğrusunu önerir.
+- Onayladığınız cihazın adresine gidince sayfayı kendiliğinden açar.
+- Cihazlarınızı isimleriyle listeler: "Depo kamerası", "Ev DVR"...
+- Tam ekran izleme ve tarayıcı kısayolları (Ctrl+T, Ctrl+W, F11...).
+- Eksik eklenti, boş sayfa ve betik hatasında ne yapacağınızı Türkçe anlatır.
+- Onaylamadığınız sitelerin IE motorunda çalışmasını engeller.
+- Her sekme ayrı işlemdir: bir kamera eklentisi çökerse tarayıcı ve diğer sekmeler etkilenmez.
+
+## Gereksinimler
+
+| | |
+|---|---|
+| İşletim sistemi | 64 bit Windows 10 veya Windows 11 |
+| Tarayıcı | Chrome, Brave veya Edge (116 ve üstü) |
+| Yetki | Kurulum için yönetici izni; kullanım için gerekmez |
+| Ek program | Yok. .NET Framework 4.8 güncel Windows'ta hazır gelir |
+
+Kameranızın kendi ActiveX eklentisi (ör. `IE_Plugins.exe`) AcikIE'ye dahil değildir; cihazdan veya üreticiden alınır.
 
 ## Kurulum
 
-Gerekenler: Windows 10/11 ve yönetici izni. Program bilgisayara bir kez kurulur, tüm Windows kullanıcılarında çalışır.
+### 1. Programı kurun
 
-1. `AcikIE.zip` dosyasını bir klasöre **tamamen** çıkarın.
-2. `install.cmd` dosyasına çift tıklayın ve yönetici iznini onaylayın.
-3. Her kullanıcı, tarayıcısında bir kez:
-   `chrome://extensions` → **Geliştirici modu** → **Paketlenmemiş öğe yükle** →
+1. [Sürümler sayfasından](https://github.com/haktanbozer/AcikIE/releases) `AcikIE-1.0.0.msi` dosyasını indirin.
+2. Dosyaya çift tıklayın ve yönetici iznini onaylayın.
+3. Windows "bilinmeyen yayımcı" uyarısı gösterebilir, çünkü paket henüz dijital olarak imzalı değildir. Dosyayı yalnızca
+   bu depodan indirdiyseniz **Ek bilgi → Yine de çalıştır** deyin. Dosyanın değişmediğini
+   [doğrulayabilirsiniz](#indirilen-dosyayı-doğrulama).
+
+Program bilgisayara bir kez kurulur ve tüm Windows kullanıcılarında çalışır. Kurulum bitince kalan adımı gösteren bir sayfa
+açılır; aynı sayfaya Başlat menüsündeki **AcikIE** kısayolundan da ulaşabilirsiniz.
+
+### 2. Eklentiyi tarayıcıya ekleyin
+
+Her Windows kullanıcısı bunu kendi tarayıcısında bir kez yapar:
+
+1. Adres çubuğuna yazın: Chrome için `chrome://extensions`, Brave için `brave://extensions`, Edge için `edge://extensions`.
+2. **Geliştirici modu**nu açın.
+3. **Paketlenmemiş öğe yükle** düğmesine basıp şu klasörü seçin:
    `C:\Program Files (x86)\AcikIE\extension`
+4. Yapboz simgesine tıklayıp AcikIE'yi iğneleyin.
 
-Brave'de `brave://extensions`, Edge'de `edge://extensions` adresini kullanın.
+### Betikle kurulum
 
-Eklenti Web Store'da yayımlanınca 3. adım kalkacak. Kaldırmak için `uninstall.cmd` dosyasını çalıştırın.
+MSI kullanmak istemezseniz `AcikIE.zip` dosyasını tamamen çıkarıp `install.cmd` dosyasına çift tıklayın. Sonuç aynıdır,
+yalnızca "Program ekle veya kaldır" listesinde görünmez. MSI, betikle kurulmuş bir sürümün üzerine kurulabilir.
+
+### İndirilen dosyayı doğrulama
+
+PowerShell'de çalıştırıp çıkan değeri sürüm sayfasındaki `SHA256SUMS.txt` ile karşılaştırın:
+
+```powershell
+Get-FileHash .\AcikIE-1.0.0.msi
+```
 
 ## Kullanım
 
-- Cihazın sayfasındayken **AcikIE simgesine** tıklayıp **Bu sayfayı IE ile aç** deyin veya bir bağlantıya sağ tıklayın.
-- İlk açılışta cihaz için onay istenir. Onayladığınız cihazın adresine sonraki gidişlerinizde sayfa **kendiliğinden**
-  AcikIE'de açılır. Bunu cihaz başına kapatabilirsiniz.
-- Simgeye tıklayınca **cihaz listeniz** çıkar. İsim vermek ve ayarlar için **Cihazlar** düğmesini kullanın.
-- **⛶** veya F11 tam ekran yapar. Çıkmak için Esc'e basın ya da fareyi ekranın en üstüne götürün.
-- Görüntü odaktayken Ctrl+T, Ctrl+W, Ctrl+N, Ctrl+L, Ctrl+Tab, Ctrl+1–9 ve F11 tarayıcıda çalışır.
-- Sayfa bozuk görünürse üst çubuktan başka bir **IE sürümü** seçin; seçim o site için hatırlanır.
-- Cihaz ActiveX eklentisi isterse, üreticinin verdiği kurulum dosyasını (`.exe`) yönetici olarak kurup sayfayı yenileyin.
-  Üst çubuktaki **?** adımları gösterir. Eklenti 64 bit ise **64 bit** seçin.
+1. Kameranızın sayfasını açın, örneğin `http://192.168.1.108`.
+2. **AcikIE simgesine** tıklayıp **Bu sayfayı IE ile aç** deyin.
+3. Cihazı tanıyorsanız **Onayla ve aç** düğmesine basın. Bu cihaz artık adresi yazınca kendiliğinden açılır.
 
-Çalıştığı bildirilen cihazlar: [CIHAZLAR.md](CIHAZLAR.md). Sizinkini de
-[bildirebilirsiniz](https://github.com/haktanbozer/AcikIE/issues/new?template=cihaz.yml).
+### Üst çubuk
+
+| Düğme | Ne yapar |
+|---|---|
+| ← → ↻ | Geri, ileri, yenile |
+| IE 11 | Sayfa bozuksa başka IE sürümü seçin; cihaz için hatırlanır |
+| 32 bit | ActiveX türü. Kameraların çoğu 32 bittir |
+| ⛶ | Tam ekran. Çıkmak için Esc ya da fareyi ekranın en üstüne götürün |
+| ? | Görüntü gelmiyorsa yapılacaklar |
+| Normal sekmede aç | Aynı adresi IE olmadan açar |
+| Cihazlar | İsim verme, ekleme, otomatik açma, kaldırma |
+
+### Cihaz listesi
+
+AcikIE simgesine tıklayınca cihazlarınız listelenir. **Cihaz ekle veya düzenle** ile isim verebilir, otomatik açmayı cihaz
+başına kapatabilirsiniz.
+
+![Cihaz listesi](docs/liste.png)
+
+### Kısayollar
+
+Görüntü odaktayken de çalışır: `Ctrl+T` yeni sekme, `Ctrl+W` sekmeyi kapat, `Ctrl+N` yeni pencere, `Ctrl+L` adres çubuğu,
+`Ctrl+Tab` ve `Ctrl+1–9` sekme değiştir, `F11` tam ekran, `Esc` tam ekrandan çık.
+
+## Sorun giderme
+
+| Belirti | Çözüm |
+|---|---|
+| Sayfa `IE_Plugins.exe`, `web.cab` veya "ActiveX" kurulmasını istiyor | Üreticinin eklentisini cihazdan, CD'den veya üreticinin resmi sitesinden alıp sağ tıklayarak **Yönetici olarak çalıştırın**, sayfayı yenileyin. Rastgele sitelerden indirmeyin |
+| "Yayımcı doğrulanamadı", `web.cab` engellendi | Önce **32 bit** seçili mi bakın. Güvenlik ayarlarını düşürmeyin |
+| Sayfa boş veya bozuk | IE sürümünü 9, 8, 7 olarak deneyin |
+| "Yardımcı program bulunamadı" | MSI'ı yeniden kurun, tarayıcıyı tamamen kapatıp açın |
+| Bilgisayar açıldıktan sonraki ilk açılış yavaş | Normaldir, birkaç saniye sürebilir. Sonrakiler yarım saniye civarındadır |
+| Eklenti kurulu ama görüntü yok | **?** düğmesindeki adımları izleyin, sonra 64 biti deneyin |
+| "IE penceresi kapandı" | Kamera eklentisi çökmüştür. **Yeniden aç** deyin |
+
+Çözülmezse [sorun bildirin](https://github.com/haktanbozer/AcikIE/issues). Cihazın marka ve modelini, Windows ve tarayıcı
+sürümünü, ekran ölçeğini yazın. Günlük dosyası `%LOCALAPPDATA%\AcikIE\host.log` konumundadır; cihazların **IP adreslerini**
+içerir, parola içermez. Herkese açık bir kayda eklemeden önce IP adreslerini silin.
+
+Çalıştığı bildirilen cihazlar: [CIHAZLAR.md](CIHAZLAR.md) ·
+[Cihazınızı bildirin](https://github.com/haktanbozer/AcikIE/issues/new?template=cihaz.yml)
+
+### Bilinen kısıtlar
+
+- Yalnızca Windows'ta çalışır. ActiveX'in macOS, Linux veya telefonda karşılığı yoktur.
+- Tarayıcının bazı menü ve bildirimleri IE alanının altında kalabilir.
+- Kendi iş parçacığında çalışan bazı kamera eklentileri odaktayken kısayollar çalışmayabilir.
+- Windows Server'da 64 bit ActiveX varsayılan güvenlik ayarlarıyla betikten çağrılamaz.
+- Microsoft, IE modunu [en az 2029 sonuna kadar](https://learn.microsoft.com/lifecycle/faq/internet-explorer-microsoft-edge)
+  destekliyor. Yeni cihaz alırken ActiveX istemeyen, ONVIF/RTSP destekli modelleri seçin.
+
+## Güvenlik
+
+ActiveX eklentileri, oturum açan kullanıcının yetkisiyle program çalıştırabilir. AcikIE bu riski azaltır ama yok edemez.
+
+**AcikIE'nin yaptıkları**
+
+- Yalnızca onayladığınız sunucular açılır. Çerçeve veya yönlendirmeyle gelen onaysız sayfalarda betik ve ActiveX
+  çalıştırılmaz. Onaylı sayfanın onaysız sunucudan aldığı betikler de engellenir; resimler yüklenir.
+- Yardımcı programı yalnızca AcikIE eklentisinin kimliği çağırabilir. Program yönetici yetkisiyle çalışmaz.
+- Genel IE güvenlik ayarlarını değiştirmez; IE'de açık olup bu denetimde kapalı gelen korumaları kendisi için açar.
+- Veri toplamaz, hiçbir yere bağlanmaz. Ayrıntılar: [GIZLILIK.md](GIZLILIK.md)
+
+**Sizin yapmanız gerekenler**
+
+- Yalnızca kendi cihazlarınızı onaylayın. Onay IP adresine verilir; başka bir ağda aynı IP'de başka cihaz olabilir.
+- Kayıt cihazını internete doğrudan açmayın; uzaktan erişim için VPN kullanın.
+- Fabrika parolasını değiştirin. HTTP kullanan cihazlarda parola ağda şifresiz gider.
+
+Güvenlik açığı bulursanız herkese açık kayıt yerine
+[özel bildirim](https://github.com/haktanbozer/AcikIE/security/advisories/new) kullanın.
+
+## Güncelleme ve kaldırma
+
+**Güncelleme:** Yeni MSI'ı çalıştırın; eskisinin yerine geçer, cihazlarınız korunur. Açık IE sekmeleri kapanabilir. Sonra
+tarayıcının uzantılar sayfasında AcikIE'nin **yenile** simgesine basın.
+
+**Kaldırma:** Windows Ayarlar → Uygulamalar → AcikIE → Kaldır. Eklentiyi tarayıcının uzantılar sayfasından ayrıca kaldırın.
+Betikle kurduysanız `uninstall.cmd` dosyasını çalıştırın. Kameranızın kendi eklentisine dokunulmaz.
+
+## Toplu kurulum
+
+MSI sessiz kurulabilir; Intune veya Grup İlkesi ile dağıtılabilir:
+
+```bat
+msiexec /i AcikIE-1.0.0.msi /qn /norestart
+```
+
+```bat
+msiexec /x AcikIE-1.0.0.msi /qn /norestart
+```
+
+Eklenti şimdilik her kullanıcı tarafından elle eklenir. Web Store'da yayımlandığında `ExtensionInstallForcelist` ilkesiyle
+merkezden kurulabilecek.
 
 ## Nasıl çalışır
 
+Chrome ActiveX çalıştıramaz. AcikIE bu yüzden iki parçadır:
+
 ```
-Chrome sekmesi (extension/viewer.html)
+Tarayıcı sekmesi (extension/viewer.html)
    │  Native Messaging: adres, alanın konumu, görünürlük
    ▼
-AcikIE.Host.exe / AcikIE.Host64.exe  (her sekme için ayrı işlem; varsayılan 32 bit)
+AcikIE.Host.exe / AcikIE.Host64.exe   her sekme için ayrı işlem
    └─ MSHTML (IE motoru) penceresi, sekmedeki boş alanın tam üstünde durur
 ```
 
 | Klasör | İçerik |
 |---|---|
-| `extension/` | Chrome/Edge eklentisi (Manifest V3) |
+| `extension/` | Tarayıcı eklentisi (Manifest V3) |
 | `host/` | Yardımcı program (C#, .NET Framework 4.8) |
-| `install/` | Bilgisayar geneli kurulum ve kaldırma |
-| `tests/` | Eklenti testleri (sahte yardımcı programla) |
+| `packaging/` | MSI tanımı ve kurulum sonrası sayfa |
+| `install/` | Betikle kurulum ve kaldırma |
+| `tests/` | Eklenti, Windows ve MSI testleri |
 
-## Güvenlik
-
-ActiveX, oturum açan kullanıcının yetkisiyle program çalıştırabilir. Bu yüzden:
-
-- Yalnızca onayladığınız sunucular açılır. Çerçeve veya yönlendirmeyle gelen onaysız sayfalarda betik ve ActiveX
-  çalıştırılmaz. Onaylı bir sayfanın onaysız sunucudan aldığı betikler de engellenir ve onayınız istenir; resimler
-  yüklenir.
-- Yardımcı programı yalnızca bu eklentinin kimliği çağırabilir.
-- Otomatik açma için eklenti, sekmelerin gittiği adresleri yerel olarak denetler (`webNavigation` izni). Hiçbir adres
-  saklanmaz veya gönderilmez; yalnızca cihaz listenizdekiler tanınır.
-- Genel IE güvenlik ayarları değiştirilmez. IE'de açık olup bu denetimde varsayılan olarak kapalı duran korumalar
-  yalnızca bu program için açılır.
-
-Bilmediğiniz siteleri onaylamayın ve cihazlarınızı internete doğrudan açmayın.
-
-## Bilinen kısıtlar
-
-- Windows Server'da 64 bit ActiveX varsayılan güvenlik ayarlarıyla betikten çağrılamaz; Windows 10/11'de bu kısıt yoktur.
-- Kendi iş parçacığında çalışan bazı kamera eklentileri odaktayken kısayollar çalışmayabilir.
-- Chrome'un bazı menü ve bildirimleri IE alanının altında kalabilir.
-- Pencere hızlı taşınırken IE alanı kısa bir gecikmeyle takip edebilir.
-
-## Testler
-
-Her gönderimde GitHub Actions, gerçek Windows'ta kurulumu, IE 7–11 modlarını, 32 bit ActiveX'i, pencere takibini,
-%125/%150 ölçeği, Edge ve Brave'i, kilitlenen ve çöken eklentileri, eşzamanlı sekmeleri, klavye girişini
-ve beş dakikalık sürekli kullanımı dener.
-Gerçek kamera eklentileri bu testlere dahil değildir.
-
-## Sorun bildirme
-
-Günlük: `%LOCALAPPDATA%\AcikIE\host.log`. Sunucu adlarını içerir, adres yollarını ve parolaları içermez.
-Cihazın marka/modelini, Windows sürümünü ve ekran ölçeğini (%100, %125...) de yazın.
+**İzinler:** `nativeMessaging` yardımcı programla konuşmak, `storage` cihaz listesini saklamak, `contextMenus` sağ tık menüsü,
+`activeTab` simgeye tıkladığınız sayfanın adresi, `webNavigation` onaylı cihaza gidildiğini anlamak için gerekir.
 
 ## Geliştirme
 
-```bash
-./build.sh                      # dist/AcikIE.zip (.NET 8 SDK gerekir)
-```
+.NET 8 SDK, Python 3 ve MSI için `wixl` (`apt install wixl`) gerekir. Linux'ta derlenir:
 
 ```bash
-node tests/extension.test.js    # Playwright gerekir (Linux)
+./build.sh
 ```
 
-Eklenti kimliği `manifest.json` içindeki `key` ile sabittir. Web Store farklı bir kimlik verirse
-`install/common.psm1` içindeki `$ExtensionId` güncellenmelidir.
+Çıktılar `dist/` klasöründedir: MSI, `AcikIE.zip`, `AcikIE-webstore.zip` ve `SHA256SUMS.txt`. Eklenti testleri:
+
+```bash
+npm install && npx playwright install chromium && npm run test:extension
+```
+
+Windows testleri her gönderimde GitHub Actions'ta çalışır: MSI kurulumu, yükseltme ve kaldırma; IE 7–11; 32 ve 64 bit ActiveX;
+Chrome, Brave ve Edge; ekran ölçeği, klavye, tam ekran; kilitlenen ve çöken eklentiler; bellek ve uzun kullanım. Gerçek kamera
+eklentileri otomatik testlere dahil değildir.
+
+Yeni sürüm çıkarma ve mağaza adımları: [docs/YAYIN.md](docs/YAYIN.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Lisans
 
-MIT
+[MIT](LICENSE). AcikIE bağımsız bir projedir; Microsoft, Google veya Brave ile bağlantısı yoktur. Internet Explorer ve ActiveX,
+Microsoft'un ticari markalarıdır.

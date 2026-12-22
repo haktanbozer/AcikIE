@@ -14,11 +14,10 @@ namespace AcikIE
         [STAThread]
         private static void Main(string[] args)
         {
-            if (!Console.IsInputRedirected)
+            // Başlat menüsünden veya kurulumdan açıldı: son adımı ve yardımı göster.
+            if (!Array.Exists(args, a => a.StartsWith("chrome-extension://", StringComparison.Ordinal)))
             {
-                MessageBox.Show(
-                    "Bu program doğrudan çalıştırılmaz; Chrome eklentisi tarafından başlatılır.",
-                    "AcikIE", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                OpenGuide();
                 return;
             }
 
@@ -41,6 +40,17 @@ namespace AcikIE
                 var reader = new Thread(() => ReadLoop(channel, form)) { IsBackground = true, Name = "stdin" };
                 reader.Start();
                 Application.Run();
+            }
+        }
+
+        private static void OpenGuide()
+        {
+            var guide = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "kurulum.html");
+            try { System.Diagnostics.Process.Start(guide); }
+            catch (Exception ex)
+            {
+                Log.Error("kilavuz", ex);
+                MessageBox.Show("Kurulum adımları açılamadı:\n" + guide, "AcikIE", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 

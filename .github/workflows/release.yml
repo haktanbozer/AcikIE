@@ -1,0 +1,28 @@
+# "v1.2.3" etiketi gönderilince paketleri üretir ve TASLAK sürüm açar. Taslağı yalnızca depo sahibi görür;
+# denedikten sonra GitHub'da "Publish release" denince herkese açılır.
+name: Sürüm
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq wixl
+      - run: ./build.sh
+      - name: Etiket ile sürüm aynı mı?
+        run: test -f "dist/AcikIE-${GITHUB_REF_NAME#v}.msi"
+      - name: Taslak sürümü oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME#v}" 'index($0, v) == 1 {p=1; next} /^## /{p=0} p' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --title "AcikIE ${GITHUB_REF_NAME#v}" --notes-file notes.md \
+            dist/AcikIE-*.msi dist/AcikIE.zip dist/SHA256SUMS.txt

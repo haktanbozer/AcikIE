@@ -8,7 +8,9 @@ if ($Expect -eq 'installed') {
     foreach ($key in $keys) {
         $file = (Get-Item $key).GetValue('')
         $json = Get-Content -Raw -LiteralPath $file | ConvertFrom-Json
-        if (-not (Test-Path -LiteralPath $json.path)) { $bad += "exe yok: $($json.path)" }
+        # MSI'daki yol bildirim dosyasına göredir; betikle kurulumda tam yoldur.
+        $target = if ([IO.Path]::IsPathRooted($json.path)) { $json.path } else { Join-Path (Split-Path $file) $json.path }
+        if (-not (Test-Path -LiteralPath $target)) { $bad += "exe yok: $($json.path)" }
         if ([IO.File]::ReadAllBytes($file)[0] -ne 0x7B) { $bad += "JSON BOM ile başlıyor: $file" }
     }
     # Normal kullanıcılar okuyabilmeli ama değiştirememeli.

@@ -1,0 +1,7 @@
+{
+  "name": "com.acikie.host64",
+  "description": "AcikIE yardimci programi",
+  "path": "AcikIE.Host64.exe",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://kijkombhnnemopihfahiijcmijlngpbk/"]
+}

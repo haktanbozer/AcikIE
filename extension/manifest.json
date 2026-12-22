@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AcikIE - IE ve ActiveX sayfaları",
-  "version": "0.4.1",
+  "version": "1.0.0",
   "description": "Internet Explorer ve ActiveX isteyen eski DVR/NVR, IP kamera ve kurumsal sayfaları sekme içinde açar.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1NzOmEFNkjlbrYDCBRLAtu0p4H/r5zT8pRA6AJNEBkRSSuNUDkDTAdwA6V/+HiVJmvBCIUd4FySeanDb7DWDiIna6N5lqV0n1wRNEt5jh9evwnBjhJ1XOEWeKXaChVjfsHEc7oKFerdWIn+xvr5PAJz+8tDXDsUhxbfWeld1E7NkfzcXyltB/qbFZKLyWl3zpnCFE+dAoO6BvTyx1ZIGaGlbYls/u/2lVh9YCo3BRspgxeNUxVLQ7FupFqedCRhb7dP6J3UTrUJZMjiHc94oSq7PJ4gigI5AJ9eMCaOibq1JxqynHLir6JpZtmHBc286diPsFB2VxqRzmwoer+Q2JQIDAQAB",
   "minimum_chrome_version": "116",
