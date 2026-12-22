@@ -73,10 +73,11 @@ jobs:
         shell: powershell
         run: |
           choco install brave -y --no-progress
-          $exe = "$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe"
-          if (-not (Test-Path $exe)) { throw 'Brave bulunamadı' }
+          $exe = $env:LOCALAPPDATA, $env:ProgramFiles | ForEach-Object { "$_\BraveSoftware\Brave-Browser\Application\brave.exe" } |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) { throw 'Brave not found' }
           Write-Host "::notice title=Brave::$((Get-Item $exe).VersionInfo.ProductVersion)"
-          "BROWSER_PATH=$exe" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "BROWSER_PATH=$exe`n")
       - name: Uçtan uca test
         run: node tests/${{ matrix.test }}.test.js
         env:
@@ -141,10 +142,11 @@ jobs:
         shell: powershell
         run: |
           choco install brave -y --no-progress
-          $exe = "$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe"
-          if (-not (Test-Path $exe)) { throw 'Brave bulunamadı' }
+          $exe = $env:LOCALAPPDATA, $env:ProgramFiles | ForEach-Object { "$_\BraveSoftware\Brave-Browser\Application\brave.exe" } |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) { throw 'Brave not found' }
           Write-Host "::notice title=Brave::$((Get-Item $exe).VersionInfo.ProductVersion)"
-          "BROWSER_PATH=$exe" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "BROWSER_PATH=$exe`n")
       - name: Uçtan uca test
         run: node tests/soak.test.js
         env:

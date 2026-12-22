@@ -36,6 +36,7 @@ public static class Probe {
   // Pencerenin mesaja yanıt süresi (ms), ardından gerçek fare tıklaması.
   public static double Responsive(long h, int x, int y) { var w=Stopwatch.StartNew(); IntPtr r; var ok=SendMessageTimeoutW((IntPtr)h,0,IntPtr.Zero,IntPtr.Zero,0,4000,out r)!=IntPtr.Zero; var ms=w.Elapsed.TotalMilliseconds;
     SetCursorPos(x,y); Thread.Sleep(50); mouse_event(2,0,0,0,IntPtr.Zero); mouse_event(4,0,0,0,IntPtr.Zero); return ok ? Math.Round(ms,1) : -1; }
+  [DllImport("user32")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
   [DllImport("user32")] public static extern int GetGuiResources(IntPtr p, int f);
   [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
   // Hızlı boyutlandırma: 60 adım, sonunda ilk boyut.
@@ -73,10 +74,24 @@ switch ($Action) {
             $small.Save("$Path.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
             [Console]::Error.WriteLine("SHOT $([IO.Path]::GetFileName($Path)) " + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$Path.jpg")))
         }
-        # Test ActiveX denetiminin rengi ekranda kaç noktada görünüyor?
-        $red = 0
-        for ($i = 0; $i -lt $b.Width; $i += 8) { for ($j = 0; $j -lt $b.Height; $j += 8) {
-            $p = $image.GetPixel($i, $j); if ($p.R -eq 200 -and $p.G -eq 0 -and $p.B -eq 0) { $red++ } } }
-        ConvertTo-Json -Compress @{ width = $b.Width; height = $b.Height; red = $red }
+        # Test ActiveX denetiminin rengi kaç noktada görünüyor?
+        function Measure-Red($Bitmap) {
+            $n = 0
+            for ($i = 0; $i -lt $Bitmap.Width; $i += 8) { for ($j = 0; $j -lt $Bitmap.Height; $j += 8) {
+                $p = $Bitmap.GetPixel($i, $j); if ($p.R -eq 200 -and $p.G -eq 0 -and $p.B -eq 0) { $n++ } } }
+            $n
+        }
+        $red = Measure-Red $image
+        $covered = $false
+        $front = [Probe]::List() | Where-Object { $_.process -eq 'AcikIE.Host' -and $_.visible -and $_.title -eq 'AcikIE' -and $_.w -gt 100 } | Select-Object -First 1
+        if ($red -eq 0 -and $front) {
+            # Test makinesinin kendi ekranları (ilk kurulum, güvenlik duvarı) üstü kaplayabiliyor; pencereyi doğrudan oku.
+            $own = New-Object Drawing.Bitmap $front.w, $front.h
+            $og = [Drawing.Graphics]::FromImage($own); $dc = $og.GetHdc()
+            [void][Probe]::PrintWindow([IntPtr]$front.hwnd, $dc, 2); $og.ReleaseHdc($dc)
+            $red = Measure-Red $own
+            $covered = $red -gt 0
+        }
+        ConvertTo-Json -Compress @{ width = $b.Width; height = $b.Height; red = $red; covered = $covered }
     }
 }

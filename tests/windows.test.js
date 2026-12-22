@@ -82,6 +82,7 @@ const { ID, SHOTS, sleep, probe, reports, waitReport, hostWindow, checkAligned, 
     await sleep(500);
     const shot = probe("shot", "-Path", path.join(SHOTS, "activex.png"));
     assert.ok(shot.red > 200, "Denetim ekranda görünmüyor: " + JSON.stringify(shot));
+    if (shot.covered) return "ekran başka pencereyle kaplı, IE penceresinden okundu";
   });
 
   await step("window.open penceresi açılır ve ana sayfaya ulaşır", async () => {
