@@ -1,7 +1,7 @@
 # AcikIE
 
-Internet Explorer ve ActiveX isteyen eski sayfaları (DVR/NVR, IP kamera, kurumsal paneller) Chrome veya Edge
-sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.3 prototip.**
+Internet Explorer ve ActiveX isteyen eski sayfaları (DVR/NVR, IP kamera, kurumsal paneller) Chrome, Edge veya
+Brave sekmesinin içinde açan, ücretsiz ve açık kaynaklı araç. **Durum: 0.3 prototip.**
 
 ## Kurulum
 
@@ -12,6 +12,8 @@ Gerekenler: Windows 10/11 ve yönetici izni. Program bilgisayara bir kez kurulur
 3. Her kullanıcı, tarayıcısında bir kez:
    `chrome://extensions` → **Geliştirici modu** → **Paketlenmemiş öğe yükle** →
    `C:\Program Files (x86)\AcikIE\extension`
+
+Brave'de `brave://extensions`, Edge'de `edge://extensions` adresini kullanın.
 
 Eklenti Web Store'da yayımlanınca 3. adım kalkacak. Kaldırmak için `uninstall.cmd` dosyasını çalıştırın.
 
@@ -62,7 +64,7 @@ Bilmediğiniz siteleri onaylamayın ve cihazlarınızı internete doğrudan açm
 ## Testler
 
 Her gönderimde GitHub Actions, gerçek Windows'ta kurulumu, IE 7–11 modlarını, 32 bit ActiveX'i, pencere takibini,
-%125/%150 ölçeği, Edge'i, kilitlenen ve çöken eklentileri, eşzamanlı sekmeleri, klavye girişini
+%125/%150 ölçeği, Edge ve Brave'i, kilitlenen ve çöken eklentileri, eşzamanlı sekmeleri, klavye girişini
 ve beş dakikalık sürekli kullanımı dener.
 Gerçek kamera eklentileri bu testlere dahil değildir.
 

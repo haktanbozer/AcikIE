@@ -80,32 +80,35 @@ namespace AcikIE
             var corner = new NativeMethods.POINT();
             if (!NativeMethods.GetClientRect(Window, out client) || !NativeMethods.ClientToScreen(Window, ref corner)) return null;
 
-            // Chrome her görünür sayfanın üstüne aynı boyutta bir pencere koyar. DevTools veya yan
-            // panel açıksa birden çok olur; boyutu en yakın olanı seç.
+            // Chromium her görünür sayfanın üstüne aynı boyutta bir pencere koyar; DevTools veya yan panel
+            // açıkken doğru yeri yalnızca o bilir. Ama sekme taşınınca ya da (Brave) bilgi çubuğu kapanınca
+            // eski yerini bildirebiliyor; bu yüzden ancak boyutu ve yeri tutarlıysa güven.
+            Point? exact = null, nearest = null;
             var best = int.MaxValue;
-            var origin = Point.Empty;
             NativeMethods.EnumChildWindows(Window, (child, _) =>
             {
                 NativeMethods.RECT r;
-                if (NativeMethods.IsWindowVisible(child) && NativeMethods.ClassName(child) == PageClass &&
-                    NativeMethods.GetWindowRect(child, out r))
-                {
-                    // Sekme yeni pencereye taşınınca bu pencere bir süre sol üst köşede kalır.
-                    // Sayfanın üstünde sekme şeridi olması gerekiyorsa o konum eskidir.
-                    if (r.Top <= corner.Y + 1 && expected.Height < client.Height - 10) return true;
-                    var diff = Math.Abs(r.Width - expected.Width) + Math.Abs(r.Height - expected.Height);
-                    if (diff < best)
-                    {
-                        best = diff;
-                        origin = new Point(r.Left, r.Top);
-                    }
-                }
+                if (!NativeMethods.IsWindowVisible(child) || NativeMethods.ClassName(child) != PageClass ||
+                    !NativeMethods.GetWindowRect(child, out r)) return true;
+                var inside = r.Left >= corner.X - 1 && r.Top >= corner.Y - 1 &&
+                             r.Right <= corner.X + client.Width + 1 && r.Bottom <= corner.Y + client.Height + 1;
+                // Sayfanın üstünde sekme şeridi olmalı (tam ekran hariç).
+                var underTabs = r.Top > corner.Y + 1 || expected.Height >= client.Height - 10;
+                if (!inside || !underTabs) return true;
+
+                var diff = Math.Abs(r.Width - expected.Width) + Math.Abs(r.Height - expected.Height);
+                if (diff >= best) return true;
+                best = diff;
+                nearest = new Point(r.Left, r.Top);
+                if (diff <= 2) exact = nearest;
                 return true;
             }, IntPtr.Zero);
-            if (best != int.MaxValue) return origin;
+            if (exact != null) return exact;
 
-            // Yedek yol: sayfa yatayda ortalı ve alta yaslıdır (Edge altta da yanlardaki kadar boşluk bırakır).
-            var margin = Math.Max(0, (client.Width - expected.Width) / 2);
+            // Yanında panel yoksa sayfa yatayda ortalı ve alta yaslıdır (Edge altta da yanlardaki kadar boşluk bırakır).
+            var side = client.Width - expected.Width;
+            if (side > 40 && nearest != null) return nearest;
+            var margin = Math.Max(0, side / 2);
             return new Point(corner.X + margin, corner.Y + Math.Max(0, client.Height - expected.Height - margin));
         }
 
