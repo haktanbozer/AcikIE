@@ -66,6 +66,7 @@ Bilmediğiniz siteleri onaylamayın ve cihazlarınızı internete doğrudan açm
 
 ## Bilinen kısıtlar
 
+- Windows Server'da 64 bit ActiveX varsayılan güvenlik ayarlarıyla betikten çağrılamaz; Windows 10/11'de bu kısıt yoktur.
 - Kendi iş parçacığında çalışan bazı kamera eklentileri odaktayken kısayollar çalışmayabilir.
 - Chrome'un bazı menü ve bildirimleri IE alanının altında kalabilir.
 - Pencere hızlı taşınırken IE alanı kısa bir gecikmeyle takip edebilir.
