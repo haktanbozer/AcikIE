@@ -56,6 +56,14 @@ Her Windows kullanıcısı bunu kendi tarayıcısında bir kez yapar:
    `C:\Program Files (x86)\AcikIE\extension`
 4. Yapboz simgesine tıklayıp AcikIE'yi iğneleyin.
 
+Chrome'da 2. ve 3. adımın yerleri (Brave ve Edge'de sayfanın görünümü biraz farklı olabilir):
+
+![Chrome uzantılar sayfası: sağ üstte Geliştirici modu (2), sol üstte Paketlenmemiş öğe yükle (3)](docs/kurulum-uzantilar.png)
+
+Eklenti doğru yüklendiyse listede şu kart görünür:
+
+<img src="docs/kurulum-eklendi.png" width="432" alt="Uzantılar listesinde AcikIE kartı">
+
 ### Betikle kurulum
 
 MSI kullanmak istemezseniz `AcikIE.zip` dosyasını tamamen çıkarıp `install.cmd` dosyasına çift tıklayın. Sonuç aynıdır,
